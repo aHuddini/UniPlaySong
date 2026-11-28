@@ -145,12 +145,16 @@ namespace UniPlaySong.Audio
                 if (!File.Exists(Path.Combine(songs, Path.GetFileNameWithoutExtension(vab)))) TryDelete(vab);
         }
 
+        private static string Decode(string path, uint song, CancellationToken token) => DecodeToFile(path, song.ToString(), token);
+
         // The song as mono 48 kHz float, into a temporary file - the renderer reads it, analyses it and deletes it.
-        private static string Decode(string path, uint song, CancellationToken token)
+        // Shared with the background analysis (SongAnalysisQueue): the same decode, so its analyses match the visualizer's
+        // to the byte. tag: unique per caller and song (the file name).
+        internal static string DecodeToFile(string path, string tag, CancellationToken token)
         {
             string dir = Path.Combine(Path.GetTempPath(), Constants.ExtensionFolderName);
             Directory.CreateDirectory(dir);
-            string pcm = Path.Combine(dir, $"vis_{Process.GetCurrentProcess().Id}_{song}.f32");
+            string pcm = Path.Combine(dir, $"vis_{Process.GetCurrentProcess().Id}_{tag}.f32");
             using (var reader = NAudioMusicPlayer.CreateAudioReader(path))
             using (var output = new FileStream(pcm, FileMode.Create, FileAccess.Write, FileShare.Read))
             {
