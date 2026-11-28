@@ -548,5 +548,17 @@ namespace UniPlaySong.Audio
                 if (value != null) value.Paused = _globalPaused;
             }
         }
+
+        // The game music's provider (NAudioMusicPlayer's current song). An external source (Spotify) takes Current over
+        // while it plays; when it goes, the visualizer must return here - nothing reloads the game song to re-assert it.
+        internal static VisualizationDataProvider Music { get; set; }
+
+        // An external source being torn down: if the visualizer is on it, it goes back to the game music (or nothing)
+        internal static void Release(VisualizationDataProvider provider)
+        {
+            if (provider == null || _current != provider) return;
+            var music = Music;
+            Current = music != null && music != provider ? music : null;
+        }
     }
 }

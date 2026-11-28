@@ -318,7 +318,7 @@ namespace UniPlaySong.Services
                 _visualizationProvider.SongPath = filePath;
                 _visualizationProvider.SongPosition = () => songReader.CurrentTime.TotalSeconds;
                 if (!SuppressVisualizationProvider)
-                    VisualizationDataProvider.Current = _visualizationProvider;
+                    VisualizationDataProvider.Current = VisualizationDataProvider.Music = _visualizationProvider;
                 long vizMs = sw.ElapsedMilliseconds;
 
                 // Song end detection — fires when source returns fewer samples than requested
@@ -897,6 +897,8 @@ namespace UniPlaySong.Services
 
             _effectsChain = null;
 
+            if (VisualizationDataProvider.Music == _visualizationProvider)
+                VisualizationDataProvider.Music = null;
             if (VisualizationDataProvider.Current == _visualizationProvider)
                 VisualizationDataProvider.Current = null;
             _visualizationProvider?.Dispose();
@@ -974,6 +976,7 @@ namespace UniPlaySong.Services
             _externalVolume = null;
             _externalEffects = null;
             _externalViz = null;
+            VisualizationDataProvider.Release(viz);   // the visualizer goes back to the game music, not a dead source
 
             if (input == null || _outputMixer == null)
             {
@@ -1151,6 +1154,8 @@ namespace UniPlaySong.Services
                 }
                 if (_visualizationProvider != null)
                 {
+                    if (VisualizationDataProvider.Music == _visualizationProvider)
+                        VisualizationDataProvider.Music = null;
                     if (VisualizationDataProvider.Current == _visualizationProvider)
                         VisualizationDataProvider.Current = null;
                     try { _visualizationProvider.Dispose(); } catch { /* best-effort */ }
@@ -1184,7 +1189,7 @@ namespace UniPlaySong.Services
                 // Take over the visualizer slot if we own it normally.
                 if (!SuppressVisualizationProvider && _visualizationProvider != null)
                 {
-                    VisualizationDataProvider.Current = _visualizationProvider;
+                    VisualizationDataProvider.Current = VisualizationDataProvider.Music = _visualizationProvider;
                 }
 
                 // Clear secondary fields (without removing from mixer — it's the new primary now).

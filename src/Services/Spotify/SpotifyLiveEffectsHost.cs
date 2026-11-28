@@ -448,8 +448,7 @@ namespace UniPlaySong.Services.Spotify
         private void DisposePumpViz()
         {
             if (_pumpViz == null) return;
-            if (VisualizationDataProvider.Current == _pumpViz)
-                VisualizationDataProvider.Current = null;
+            VisualizationDataProvider.Release(_pumpViz);   // back to the game music if it is playing, else nothing
             try { _pumpViz.Dispose(); } catch { }
             _pumpViz = null;
         }
