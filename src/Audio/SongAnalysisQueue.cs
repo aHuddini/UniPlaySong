@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using UniPlaySong.Common;
+
+namespace UniPlaySong.Audio
+{
+    // Which song the background analysis takes next: the one playing, then radio's next; skipping ones that don't need
+    // it (already analysed, not a file, an emulated format) and ones that failed this session. Pure.
+    internal static class SongAnalysisPlan
+    {
+        public static string Next(string playing, string upNextHead, Func<string, bool> needsAnalysis, ISet<string> failed)
+        {
+            foreach (var song in new[] { playing, upNextHead })
+                if (!string.IsNullOrEmpty(song) && !failed.Contains(song) && needsAnalysis(song)) return song;
+            return null;
+        }
+    }
+
+    // Analyses the songs about to play in the background, into the visualizer's own files (VisualAnalysis\*.vab), so the
+    // visualizer, radio's transitions and controller rumble share one analysis and the library fills up as music is
+    // heard. One song at a time, off the UI thread: the same decode as the visualizer (DecodeToFile), the shipped
+    // renderer's headless --analyze (below-normal priority, killed after AnalysisTimeoutSeconds), then VabWriter.
+    // A song whose file changes while it is analysed gets no file (it is taken again, as it now is); a failure isn't
+    // retried until Playnite restarts. Songs already analysed are read into SongAnalysisCache instead.
+    internal sealed class SongAnalysisQueue : IDisposable
+    {
+        private readonly string _renderer;
+        private readonly string _otherMusicFolder;
+        private readonly FileLogger _log;
+        private readonly object _lock = new object();
+        private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // worker only
+        private readonly CancellationTokenSource _cancel = new CancellationTokenSource();
+        private string _playing, _upNext;
+        private bool _running, _disposed, _rendererMissingLogged;
+
+        public SongAnalysisQueue(string rendererPath, string otherMusicFolder, FileLogger log)
+        {
+            _renderer = rendererPath;
+            _otherMusicFolder = otherMusicFolder;
+            _log = log;
+        }
+
+        // Cheap and safe on the UI thread: records what matters now and wakes the worker if it is idle
+        public void Want(string playing, string upNextHead)
+        {
+            lock (_lock)
+            {
+                _playing = playing;
+                _upNext = upNextHead;
+                if (_running || _disposed) return;
+                _running = true;
+            }
+            Task.Run(Work);
+        }
+
+        private void Work()
+        {
+            try
+            {
+                while (true)
+                {
+                    string playing, upNext;
+                    lock (_lock)
+                    {
+                        if (_disposed) { _running = false; return; }
+                        playing = _playing;
+                        upNext = _upNext;
+                    }
+                    string song = SongAnalysisPlan.Next(playing, upNext, NeedsAnalysis, _failed);
+                    if (song == null)
+                    {
+                        lock (_lock)
+                        {
+                            // done, unless Want changed what matters while this pass ran
+                            if (_disposed || (playing == _playing && upNext == _upNext)) { _running = false; return; }
+                        }
+                        continue;
+                    }
+                    Analyse(song);
+                }
+            }
+            catch (Exception ex)
+            {
+                _log?.Debug($"[Analysis] stopped: {ex.Message}");
+                lock (_lock) _running = false;
+            }
+        }
+
+        // Worker thread (file IO). An already-current analysis is read into the cache instead.
+        private bool NeedsAnalysis(string song)
+        {
+            if (!VisualizerSongAnalysis.Analysable(song)) return false;
+            var info = new FileInfo(song);
+            if (!info.Exists) return false;
+            string vab = VisualizerSongAnalysis.AnalysisPath(song, _otherMusicFolder);
+            if (!VisualizerSongAnalysis.IsCurrent(vab, info.Length, info.LastWriteTimeUtc.ToFileTimeUtc())) return true;
+            if (!SongAnalysisCache.TryGetCached(song, out _)) SongAnalysisCache.Load(song);
+            return false;
+        }
+
+        private void Analyse(string song)
+        {
+            if (!File.Exists(_renderer))
+            {
+                if (!_rendererMissingLogged) { _rendererMissingLogged = true; _log?.Debug($"[Analysis] the visualizer renderer isn't installed ({_renderer}): no background analysis"); }
+                _failed.Add(song);
+                return;
+            }
+            var info = new FileInfo(song);
+            long bytes = info.Length, time = info.LastWriteTimeUtc.ToFileTimeUtc();
+            string pcm = null, json = null;
+            var watch = Stopwatch.StartNew();
+            try
+            {
+                pcm = VisualizerSongAnalysis.DecodeToFile(song, "bg_" + Guid.NewGuid().ToString("N").Substring(0, 8), _cancel.Token);
+                json = pcm + ".json";
+                var start = new ProcessStartInfo(_renderer, $"--analyze \"{pcm}\" \"{json}\"")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using (var process = Process.Start(start))
+                {
+                    try { process.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { /* it may have finished already */ }
+                    process.StandardOutput.ReadToEndAsync();
+                    process.StandardError.ReadToEndAsync();
+                    if (!process.WaitForExit(Constants.AnalysisTimeoutSeconds * 1000))
+                    {
+                        try { process.Kill(); } catch (Exception) { }
+                        throw new TimeoutException($"no result after {Constants.AnalysisTimeoutSeconds} s");
+                    }
+                    if (process.ExitCode != 0) throw new InvalidOperationException($"the renderer exited with {process.ExitCode}");
+                }
+
+                var after = new FileInfo(song);
+                if (!after.Exists || after.Length != bytes || after.LastWriteTimeUtc.ToFileTimeUtc() != time)
+                {
+                    _log?.Debug($"[Analysis] {Path.GetFileName(song)} changed while it was analysed: not saved");
+                    return;
+                }
+                var analysis = SongAnalysisJson.Parse(File.ReadAllText(json));
+                if (!VabWriter.Write(VisualizerSongAnalysis.AnalysisPath(song, _otherMusicFolder), analysis, bytes, time))
+                    throw new IOException("the analysis file couldn't be written");
+                SongAnalysisCache.Load(song);
+                _log?.Debug($"[Analysis] {Path.GetFileName(song)}: analysed in {watch.ElapsedMilliseconds} ms");
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                _failed.Add(song);
+                _log?.Debug($"[Analysis] {Path.GetFileName(song)}: not analysed ({ex.Message})");
+            }
+            finally
+            {
+                TryDelete(pcm);
+                TryDelete(json);
+            }
+        }
+
+        private static void TryDelete(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+
+        public void Dispose()
+        {
+            lock (_lock) _disposed = true;
+            _cancel.Cancel();
+        }
+    }
+}

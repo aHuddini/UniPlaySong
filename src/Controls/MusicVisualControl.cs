@@ -34,7 +34,7 @@ namespace UniPlaySong.Controls
     {
         private static readonly string Folder =
             Path.Combine(Path.GetDirectoryName(typeof(MusicVisualControl).Assembly.Location) ?? string.Empty, "Visualizer");
-        private static readonly string RendererPath = Path.Combine(Folder, "UniPlaySongVisualizer.exe");
+        internal static readonly string RendererPath = Path.Combine(Folder, "UniPlaySongVisualizer.exe");   // also SongAnalysisQueue's
 
         // The bridge holds one device and one set of shared textures, so only one element shows at a time.
         private static MusicVisualControl _owner;

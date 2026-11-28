@@ -181,6 +181,13 @@ namespace UniPlaySong.Common
 
         #endregion
 
+        #region Song Analysis
+
+        // Background analysis of the songs about to play (SongAnalysisQueue)
+        public const int AnalysisTimeoutSeconds = 60;      // the renderer is killed after this (a song takes ~1-3 s)
+
+        #endregion
+
         #region Controller Rumble
 
         // The Fullscreen controller rumble follows the bass as it is heard (BassHaptics, BassKickTap, BeatRumbleDriver)

@@ -101,6 +101,7 @@ namespace UniPlaySong
         private Services.ListeningHistoryStore _listeningStore;
         private Services.ListeningTracker _listeningTracker;
         private Audio.BeatRumbleDriver _beatRumble;   // Fullscreen controller rumble on the beat
+        private Audio.SongAnalysisQueue _songAnalysis; // analyses the playing and next radio song in the background
         private SearchHintsService _hintsService;
         private Services.INormalizationService _normalizationService;
         private Services.ITrimService _trimService;
@@ -1139,6 +1140,7 @@ namespace UniPlaySong
             _isShuttingDown = true;
             _beatRumble?.Dispose();
             _beatRumble = null;
+            _songAnalysis?.Dispose();
 
             // Recorded so "my Background Volume keeps resetting to 0" can be settled from one log
             // instead of argued: compare it with the InitializeFullscreenSettingsRef line at the NEXT
@@ -2815,6 +2817,13 @@ namespace UniPlaySong
             _playbackService.SetUserWarningHandler(_warnings.Show);
             _playbackService.SetWindowStateVerifier(() => ResyncWindowStatePauseSources(bidirectional: true));
             _playbackService.SetRadioSongPoolProvider(GetRadioSongPool);
+
+            // Background song analysis: the playing song and radio's next, into the visualizer's own files, for the
+            // phrase-aligned crossfade, tempo matching and rumble (SongAnalysisQueue)
+            Audio.SongAnalysisCache.OtherMusicFolder = VisualAnalysisFolder;
+            _songAnalysis = new Audio.SongAnalysisQueue(Controls.MusicVisualControl.RendererPath, VisualAnalysisFolder, _fileLogger);
+            _playbackService.OnSongChanged += path => WantSongAnalysis(path);
+            _playbackService.OnRadioUpNextChanged += paths => WantSongAnalysis();
             _playbackService.OnNeedsPlayerSwitch += HandlePlayerSwitchForFormat;
 
             // Central audio-device registry + sleep coordinator. Construct early so
@@ -3259,6 +3268,13 @@ namespace UniPlaySong
             if (game == null || _settings?.RadioRediscoverGames != true || !Services.RadioRediscover.IsFavoured(game.LastActivity, DateTime.Now))
                 return null;
             return Services.RadioRediscover.Line(game.Name, game.LastActivity, DateTime.Now);
+        }
+
+        // playing: the song that just started, when the caller knows it; else the current one
+        private void WantSongAnalysis(string playing = null)
+        {
+            var upNext = _playbackService?.RadioUpNext;
+            _songAnalysis?.Want(playing ?? _playbackService?.CurrentSongPath, upNext != null && upNext.Count > 0 ? upNext[0] : null);
         }
 
         private Game ResolveOwningGameFromPath(string songFilePath)
