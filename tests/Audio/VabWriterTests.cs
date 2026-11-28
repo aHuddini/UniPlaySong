@@ -12,7 +12,7 @@ namespace UniPlaySong.Tests.Audio
     [TestFixture]
     public class VabWriterTests
     {
-        private static SongAnalysisJson Sample() => new SongAnalysisJson
+        internal static SongAnalysisJson Sample() => new SongAnalysisJson
         {
             Map = new SongAnalysisJson.MapPart
             {
