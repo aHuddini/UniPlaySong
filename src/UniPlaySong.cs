@@ -2065,12 +2065,8 @@ namespace UniPlaySong
                 ToggleLiveEffects = () => UpdateSettingsFromMenu(s => s.LiveEffectsEnabled = !s.LiveEffectsEnabled, "MusicInfoCard"),
                 Listening = () => _listeningStore?.Snapshot(),
                 GameMusicFolder = game => game == null ? null : _fileService?.GetGameMusicDirectory(game),
-                Rediscover = game =>
-                {
-                    if (RediscoverLine(game) == null) return null;
-                    var age = Services.RadioRediscover.Age(game.LastActivity, DateTime.Now);
-                    return char.ToUpper(age[0]) + age.Substring(1);
-                },
+                GameActivity = game => game == null ? null
+                    : Features.MusicInfoCard.Player.GameActivityText.Line(game.LastActivity, DateTime.Now),
             };
 
         // Same folders in the same order (case ignored, as Windows paths are)

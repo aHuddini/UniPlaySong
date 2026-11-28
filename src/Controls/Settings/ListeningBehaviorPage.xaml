@@ -1,0 +1,37 @@
+<UserControl x:Class="UniPlaySong.Controls.Settings.ListeningBehaviorPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:ups="clr-namespace:UniPlaySong.Controls.Settings"
+             mc:Ignorable="d"
+             d:DesignHeight="500" d:DesignWidth="600">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ups:SharedResourceDictionary Source="pack://application:,,,/UniPlaySong;component/Controls/Settings/SettingsResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- How what you listen to shapes what plays next. The home for listening-driven behaviour (and, later, its stats). -->
+    <ScrollViewer Style="{StaticResource UpsPage}">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Stretch">
+
+            <TextBlock Text="Listening Behavior" Style="{StaticResource UpsPageTitle}"/>
+            <TextBlock Style="{StaticResource UpsPageSubtitle}"
+                       Text="How your play history shapes what UniPlaySong picks."/>
+
+            <Border Style="{StaticResource UpsSectionBar}">
+                <TextBlock ups:TrackedCaps.Text="Radio Mode" Style="{StaticResource UpsSectionTitle}"/>
+            </Border>
+
+            <CheckBox Content="Favour games you haven't played in a while"
+                      Style="{StaticResource UpsToggle}"
+                      IsChecked="{Binding Settings.RadioRediscoverGames}"/>
+            <TextBlock Style="{StaticResource UpsHint}"
+                       Text="While Radio Mode is on, games you haven't played for six months or more, or never, come up about three times as often. Every game still plays. Not used with Spotify or Custom Folders."/>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

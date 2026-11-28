@@ -216,6 +216,9 @@
                 <TabItem Header="Now Playing">
                     <settings:NowPlayingPage/>
                 </TabItem>
+                <TabItem Header="Listening Behavior">
+                    <settings:ListeningBehaviorPage/>
+                </TabItem>
                 <TabItem Header="Tagging">
                     <settings:TaggingPage/>
                 </TabItem>

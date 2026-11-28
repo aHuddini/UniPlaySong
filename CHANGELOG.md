@@ -18,6 +18,9 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added a Details page to the Music Info Card (LB/RB): this game's listening time, plays and most-played songs, a format donut and song-length bars
 - Added keyboard and mouse control to the Music Info Card: arrows, Enter, Esc, Q/E pages, [ ] seek, Space play/pause; clicking songs, buttons and tabs, and dragging the ring to seek
 - Added a Radio Mode hand-off: a song picked on the Music Info Card plays (Spotify pauses) until the card closes, then the radio returns (`MusicInfoCardPlayerHost.LeavePlayer`)
+- Added "Favour games you haven't played in a while" (`RadioRediscoverGames`, off) on a new General -> Listening Behavior page: radio lists games unplayed for six months, or never, three times in its pool (`RadioRediscover`)
+- Added the game's last launch under the Music Info Card title for every game (`GameActivityText`); the Details stat reads "since last heard"
+- Added skip and full-listen counts per song and game to the listening history (`skip_count`, `completed_count`), recorded for a future dashboard only
 
 ### Changed
 

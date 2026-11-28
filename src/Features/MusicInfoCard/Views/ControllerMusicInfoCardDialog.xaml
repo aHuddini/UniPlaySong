@@ -108,8 +108,8 @@
                                    Foreground="#BB86FC" Margin="0,0,0,4" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="GameNameText" Text="..." FontSize="30" FontWeight="Bold" Foreground="#FFFFFF"
                                    TextTrimming="CharacterEllipsis"/>
-                        <!-- Radio favouring games not played in a while: "Not played in 2 years" -->
-                        <TextBlock x:Name="RediscoverText" FontSize="13" Foreground="#A9A29D" Margin="0,2,0,0"
+                        <!-- When the game itself was last launched; the Details page's "since last heard" is the music -->
+                        <TextBlock x:Name="GameActivityLine" FontSize="13" Foreground="#A9A29D" Margin="0,2,0,0"
                                    Visibility="Collapsed"/>
                     </StackPanel>
                 </Grid>
@@ -312,7 +312,7 @@
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" HorizontalAlignment="Center">
                                                 <TextBlock x:Name="LastPlayedText" FontSize="28" FontWeight="Bold" Foreground="#B98BF5" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="since last played" FontSize="12" Foreground="#A9A29D" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="since last heard" FontSize="12" Foreground="#A9A29D" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Grid>
                                         <TextBlock x:Name="MostPlayedLabel" Text="MOST PLAYED" FontSize="12" Foreground="#A9A29D" Margin="0,12,0,4"/>

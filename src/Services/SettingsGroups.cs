@@ -88,6 +88,7 @@ namespace UniPlaySong.Services
                     nameof(UniPlaySongSettings.ShortcutVolumeDown),
                     nameof(UniPlaySongSettings.ShortcutVolumeUp),
                     nameof(UniPlaySongSettings.SpotifyExePath),
+                    nameof(UniPlaySongSettings.RadioRediscoverGames),   // General -> Listening Behavior
                 },
                 [Playback] = new string[]
                 {
@@ -119,7 +120,6 @@ namespace UniPlaySong.Services
                     nameof(UniPlaySongSettings.RadioCustomFolderPaths),
                     nameof(UniPlaySongSettings.RadioModeEnabled),
                     nameof(UniPlaySongSettings.RadioMusicSource),
-                    nameof(UniPlaySongSettings.RadioRediscoverGames),
                     nameof(UniPlaySongSettings.RandomizeBundledTrackOnStartup),
                     nameof(UniPlaySongSettings.RandomizeDefaultMusicOnEnd),
                     nameof(UniPlaySongSettings.RandomizeOnEverySelect),
