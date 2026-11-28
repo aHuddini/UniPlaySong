@@ -3510,6 +3510,21 @@ namespace UniPlaySong
         // True only when preset is Custom — used to enable/disable sliders in XAML
         public bool IconGlowSlidersEnabled => iconGlowPreset == IconGlowPreset.Custom;
 
+        // Fullscreen visualizer: pulse Xbox-type controllers on the song's strong beats
+        private bool visualizerBeatRumble = false;
+        public bool VisualizerBeatRumble
+        {
+            get => visualizerBeatRumble;
+            set { visualizerBeatRumble = value; OnPropertyChanged(); }
+        }
+
+        private int visualizerBeatRumbleStrength = 50; // 0-100
+        public int VisualizerBeatRumbleStrength
+        {
+            get => visualizerBeatRumbleStrength;
+            set { visualizerBeatRumbleStrength = value; OnPropertyChanged(); }
+        }
+
         // Sidebar Glow
         private bool enableSidebarGlow = false;
         public bool EnableSidebarGlow

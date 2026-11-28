@@ -100,6 +100,7 @@ namespace UniPlaySong
         private SearchCacheService _cacheService;
         private Services.ListeningHistoryStore _listeningStore;
         private Services.ListeningTracker _listeningTracker;
+        private Audio.BeatRumbleDriver _beatRumble;   // Fullscreen controller rumble on the beat
         private SearchHintsService _hintsService;
         private Services.INormalizationService _normalizationService;
         private Services.ITrimService _trimService;
@@ -838,6 +839,12 @@ namespace UniPlaySong
             // the radio starts now (not on the next poll). Without the gate, the engage fires in the
             // startup window before the overlay/login pause registers -> pause/play/pause churn.
             _appStarted = true;
+
+            // Controller rumble on the beat (Fullscreen only): the driver idles until its setting is on
+            if (IsFullscreen && _beatRumble == null)
+                _beatRumble = new Audio.BeatRumbleDriver(() => _settingsService?.Current ?? _settings,
+                    // Fullscreen's window isn't Application.MainWindow: any of Playnite's windows being active counts
+                    () => Application.Current?.Windows.OfType<Window>().Any(w => w.IsActive) == true, _fileLogger);
             _spotifyControlService?.Recompute();
             _spotifyAutoLauncher = new Services.Spotify.SpotifyAutoLauncher(_api, _fileLogger, () => _settings, () => _spotifyClient,
                 () => _spotifyControlService, () => IsFullscreen, () => _mainWindowHandle);
@@ -1130,6 +1137,8 @@ namespace UniPlaySong
             // unload, deferred playback) can still fire after this method starts, and
             // they must be prevented from loading/starting music during process exit.
             _isShuttingDown = true;
+            _beatRumble?.Dispose();
+            _beatRumble = null;
 
             // Recorded so "my Background Volume keeps resetting to 0" can be settled from one log
             // instead of argued: compare it with the InitializeFullscreenSettingsRef line at the NEXT
@@ -1838,8 +1847,10 @@ namespace UniPlaySong
                 bool calmDownChanged = e.OldSettings.CalmDownModeEnabled != e.NewSettings.CalmDownModeEnabled
                     || e.OldSettings.CalmDownOnIdle != e.NewSettings.CalmDownOnIdle;
                 bool equalizerChanged = e.OldSettings.EqualizerEnabled != e.NewSettings.EqualizerEnabled;
+                bool rumbleChanged = e.OldSettings.VisualizerBeatRumble != e.NewSettings.VisualizerBeatRumble;
                 bool backendSwap = vizToggled || peakMeterToggled || crossfadeToggled
-                    || ((liveEffectsChanged || calmDownChanged || equalizerChanged) && NeedsNAudio(e.NewSettings) != _isUsingLiveEffectsPlayer);
+                    || ((liveEffectsChanged || calmDownChanged || equalizerChanged || rumbleChanged)
+                        && NeedsNAudio(e.NewSettings) != _isUsingLiveEffectsPlayer);
                 bool applyToSpotifyChanged = e.OldSettings.ApplyLiveEffectsToSpotify != e.NewSettings.ApplyLiveEffectsToSpotify;
 
                 if (backendSwap)
@@ -3399,7 +3410,8 @@ namespace UniPlaySong
         private bool NeedsNAudio(UniPlaySongSettings s) =>
             _needsNAudioForFormat
             || (s != null && (s.LiveEffectsEnabled || s.CalmDownModeEnabled || s.CalmDownOnIdle || s.ShowSpectrumVisualizer
-                              || s.ShowPeakMeter || s.EnableTrueCrossfade || s.EqualizerEnabled));
+                              || s.ShowPeakMeter || s.EnableTrueCrossfade || s.EqualizerEnabled
+                              || (s.VisualizerBeatRumble && IsFullscreen)));   // rumble hears the music through NAudio's output
 
         // Swaps the audio backend under the playback service, which lives for the whole session: everything that
         // holds it (coordinator, jingles, Spotify, media controls, dashboard, menus) keeps working, and its pause

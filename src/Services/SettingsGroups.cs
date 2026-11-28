@@ -89,6 +89,8 @@ namespace UniPlaySong.Services
                     nameof(UniPlaySongSettings.ShortcutVolumeUp),
                     nameof(UniPlaySongSettings.SpotifyExePath),
                     nameof(UniPlaySongSettings.RadioRediscoverGames),   // General -> Listening Behavior
+                    nameof(UniPlaySongSettings.VisualizerBeatRumble),            // General -> Miscellaneous
+                    nameof(UniPlaySongSettings.VisualizerBeatRumbleStrength),
                 },
                 [Playback] = new string[]
                 {

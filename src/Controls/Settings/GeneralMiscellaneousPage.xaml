@@ -58,6 +58,22 @@
             <TextBlock Style="{StaticResource UpsHint}" TextWrapping="Wrap" Margin="32,3,0,0"
                        Text="Leave empty for standard installs. Point this at Spotify.exe or its shortcut only if you use the Microsoft Store version or installed it somewhere unusual."/>
 
+            <Border Style="{StaticResource UpsSectionBar}">
+                <TextBlock ups:TrackedCaps.Text="Controller" Style="{StaticResource UpsSectionTitle}"/>
+            </Border>
+            <CheckBox Style="{StaticResource UpsToggle}" Content="Rumble the controller with the music (Fullscreen)"
+                      IsChecked="{Binding Settings.VisualizerBeatRumble}"/>
+            <TextBlock Style="{StaticResource UpsHint}"
+                       Text="In Fullscreen, Xbox controllers rumble with the music's bass and kicks, on any page. Spotify needs Live Effects on. PlayStation controllers need Steam Input or DS4Windows."/>
+            <StackPanel Orientation="Horizontal" Margin="32,6,0,2" IsEnabled="{Binding Settings.VisualizerBeatRumble}">
+                <TextBlock Text="Strength" Style="{StaticResource UpsLabel}" Width="108"/>
+                <Slider Minimum="10" Maximum="100" Width="200" VerticalAlignment="Center"
+                        Value="{Binding Settings.VisualizerBeatRumbleStrength}"
+                        TickFrequency="10" IsSnapToTickEnabled="True"/>
+                <TextBlock Style="{StaticResource UpsValue}" Margin="12,0,0,0"
+                           Text="{Binding Settings.VisualizerBeatRumbleStrength, StringFormat={}{0}%}"/>
+            </StackPanel>
+
         </StackPanel>
     </ScrollViewer>
 </UserControl>

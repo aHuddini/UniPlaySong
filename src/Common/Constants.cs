@@ -181,6 +181,22 @@ namespace UniPlaySong.Common
 
         #endregion
 
+        #region Controller Rumble
+
+        // The Fullscreen controller rumble follows the bass as it is heard (BassHaptics, BassKickTap, BeatRumbleDriver)
+        public const double HapticBassHz = 150;            // the bass band: below this
+        public const double HapticHitMargin = 1.15;        // a hit: bass above its recent average by more than this
+        public const double HapticHitGain = 2.5;           // how hard a hit of a given size jolts (before the 0-1 cap)
+        public const double HapticHitWeight = 0.85;        // hit vs. plain level in the mix (the rest is the level)
+        public const double HapticAverageSeconds = 0.35;   // how far back "recent average" reaches
+        public const double HapticPeakSeconds = 3.0;       // the song's recent peak fades over this, for loudness
+        public const double HapticGate = 0.1;              // below this, no rumble at all
+        public const double HapticEnergyFloor = 1e-6;      // quieter than this is silence
+        public const double HapticRelease = 0.75;          // per 15 ms tick: how fast the motor eases off after a hit
+        public const double RumbleLeadSeconds = 0.02;      // apply a level this early: the motor takes a moment to spin up
+
+        #endregion
+
         #region Music Info Card
 
         // The Fullscreen card as a player (Features/MusicInfoCard/Player)
