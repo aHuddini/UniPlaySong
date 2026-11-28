@@ -185,6 +185,8 @@ namespace UniPlaySong.Common
 
         // Background analysis of the songs about to play (SongAnalysisQueue)
         public const int AnalysisTimeoutSeconds = 60;      // the renderer is killed after this (a song takes ~1-3 s)
+        public const double PhraseWindowSeconds = 8;       // a crossfade may start this much earlier, to begin on a phrase
+        public const double CrossfadeMarginSeconds = 2;    // the crossfade's last safe start is this long before it must end
 
         #endregion
 

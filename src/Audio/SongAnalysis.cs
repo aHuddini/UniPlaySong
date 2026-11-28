@@ -17,6 +17,9 @@ namespace UniPlaySong.Audio
         public int KeyRoot { get; private set; }                               // 0-11, C = 0
         public bool KeyMinor { get; private set; }
 
+        internal static SongAnalysis ForTests(double[] beats, int barPhase, double[] phraseStarts, double bpm = 120, int keyRoot = 0, bool keyMinor = false)
+            => new SongAnalysis { Beats = beats, BarPhase = barPhase, PhraseStarts = phraseStarts, Bpm = bpm, KeyRoot = keyRoot, KeyMinor = keyMinor };
+
         // Null when the file is missing, from another version, for another state of the song, or malformed
         public static SongAnalysis Read(string vabPath, long sourceBytes, long sourceTime)
         {

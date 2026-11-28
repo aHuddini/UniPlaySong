@@ -28,14 +28,22 @@ namespace UniPlaySong.Services
         private Func<string> _nextSongPicker;
         private bool _hasFired;
 
+        // song path, song length s, crossfade s -> the second to start the crossfade at (a phrase boundary), or null for
+        // the usual point. Asked once per song; null when no analysis is known (PhraseBoundary, SongAnalysisCache).
+        private readonly Func<string, double, double, double?> _firePoint;
+        private double? _songFirePoint;
+        private bool _firePointAsked;
+
         public CrossfadeCoordinator(
             IMusicPlaybackService playbackService,
             Func<UniPlaySongSettings> settingsGetter,
-            FileLogger fileLogger)
+            FileLogger fileLogger,
+            Func<string, double, double, double?> firePoint = null)
         {
             _playbackService = playbackService ?? throw new ArgumentNullException(nameof(playbackService));
             _settingsGetter = settingsGetter ?? throw new ArgumentNullException(nameof(settingsGetter));
             _fileLogger = fileLogger;
+            _firePoint = firePoint;
         }
 
         // Starts polling for the current song. When position reaches
@@ -56,6 +64,8 @@ namespace UniPlaySong.Services
 
             _nextSongPicker = nextSongPicker;
             _hasFired = false;
+            _songFirePoint = null;
+            _firePointAsked = false;
 
             _pollTimer = new DispatcherTimer
             {
@@ -106,8 +116,25 @@ namespace UniPlaySong.Services
                 double crossfadeDuration = settings.CrossfadeDurationSeconds;
                 double remainingSeconds = (totalTime.Value - currentTime.Value).TotalSeconds;
 
+                // An analysed song starts the crossfade on a phrase boundary a little before the usual point
+                if (!_firePointAsked)
+                {
+                    _firePointAsked = true;
+                    _songFirePoint = _firePoint?.Invoke(_playbackService.CurrentSongPath, totalTime.Value.TotalSeconds, crossfadeDuration);
+                    if (_songFirePoint != null) _fileLogger?.Debug($"[{LogPrefix}] Phrase boundary at {_songFirePoint:0.00}s (usual point {totalTime.Value.TotalSeconds - crossfadeDuration - 2.0:0.00}s)");
+                }
+                if (_songFirePoint != null)
+                {
+                    double untilFire = _songFirePoint.Value - currentTime.Value.TotalSeconds;
+                    if (untilFire > 0)
+                    {
+                        // poll finely near the boundary so the crossfade lands on it
+                        _pollTimer.Interval = TimeSpan.FromMilliseconds(untilFire < 3 ? 100 : PollIntervalMs);
+                        return;
+                    }
+                }
                 // Need at least 2s of post-crossfade buffer to be safe (per spec).
-                if (remainingSeconds > crossfadeDuration + 2.0)
+                else if (remainingSeconds > crossfadeDuration + 2.0)
                 {
                     // Not yet — keep polling.
                     return;

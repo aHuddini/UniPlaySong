@@ -315,7 +315,9 @@ namespace UniPlaySong.Services
 
             AttachPlayer();
 
-            _crossfadeCoordinator = new CrossfadeCoordinator(this, () => _currentSettings, _fileLogger);
+            _crossfadeCoordinator = new CrossfadeCoordinator(this, () => _currentSettings, _fileLogger,
+                (path, songSeconds, crossfade) => Audio.SongAnalysisCache.TryGetCached(path, out var analysis)
+                    ? Audio.PhraseBoundary.FirePoint(analysis, songSeconds, crossfade) : null);
 
             _previewTimer = new System.Windows.Threading.DispatcherTimer();
             _previewTimer.Interval = TimeSpan.FromSeconds(1);
