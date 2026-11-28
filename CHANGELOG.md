@@ -20,6 +20,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added a Radio Mode hand-off: a song picked on the Music Info Card plays (Spotify pauses) until the card closes, then the radio returns (`MusicInfoCardPlayerHost.LeavePlayer`)
 - Added "Favour games you haven't played in a while" (`RadioRediscoverGames`, off) on a new General -> Listening Behavior page: radio lists games unplayed for six months, or never, three times in its pool (`RadioRediscover`)
 - Added the game's last launch under the Music Info Card title for every game (`GameActivityText`); the Details stat reads "since last heard"
+- Added fades to the Fullscreen Music Info Card: 200 ms in on open, 140 ms out on close, and a page cross-fade on LB/RB (120 ms out, 160 ms in); skipped when Windows animations are off
 - Added skip and full-listen counts per song and game to the listening history (`skip_count`, `completed_count`), recorded for a future dashboard only
 
 ### Changed

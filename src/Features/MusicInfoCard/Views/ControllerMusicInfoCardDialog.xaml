@@ -55,7 +55,8 @@
 
     <!-- Outer card. Same backdrop+veil+tint stack as Desktop dialog. Larger CornerRadius matches the Fullscreen visual
          scale. The window is opaque (see MusicInfoCardHandler.Show). -->
-    <Border x:Name="OuterCardBorder" Background="#1C0F22" BorderThickness="0" CornerRadius="14" Margin="0">
+    <!-- Opacity 0.01: the card fades in over the window's own dark background when it opens (FadeCardIn) -->
+    <Border x:Name="OuterCardBorder" Background="#1C0F22" BorderThickness="0" CornerRadius="14" Margin="0" Opacity="0.01">
         <Grid ClipToBounds="True">
             <Image x:Name="BlurredBackdrop" RenderOptions.BitmapScalingMode="HighQuality" Stretch="UniformToFill"
                    StretchDirection="Both" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>

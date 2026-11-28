@@ -63,6 +63,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
         private string _primaryPath;                     // read once per open: the lookup touches the disk
         private readonly HeldSeek _held = new HeldSeek();
         private bool _closed;                            // set first on Unloaded; late events and timers stand down
+        private bool _closing;                           // the close fade is running
         private bool _statsShown;                        // the loader never appears once the pages are filled
         private bool _playedSong;                        // the card started a song; on close the host may hand back (Spotify Radio)
         private bool _ringButtonDown;                    // mouse pressed on the Play/Pause button itself: a click
@@ -103,6 +104,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
                 _window = Window.GetWindow(this);
                 if (_window != null) { _window.PreviewKeyDown += OnKeyDown; _window.PreviewKeyUp += OnKeyUp; }
                 GlassTiles.Attach(BlurredBackdrop, PagesRoot, DetailsScroll, _frost);
+                FadeCardIn();
                 StartStickScroll();
                 ShowPage();
 
@@ -513,15 +515,38 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
 
         // ---- Pages ----
 
-        private void ShowPage()
+        private int _pageSwitch; // the latest switch; an older one's fade, finishing late, leaves the pages alone
+
+        // The tabs answer at once; the pages cross-fade: the current one fades out, the swap happens unseen, the new one
+        // fades in. A fade, not a slide: a glass tile works out its frost from where it sits when it appears, so a page
+        // still sliding would keep its frost off by the slide's distance.
+        private void ShowPage(bool animate = false)
         {
             bool details = _rules?.Page == CardPage.Details;
+            StyleTab(PlayerTab, PlayerTabText, !details);
+            StyleTab(DetailsTab, DetailsTabText, details);
+            if (!animate || !SystemParameters.ClientAreaAnimation) { ApplyPage(details); return; }
+
+            int token = ++_pageSwitch;
+            var fadeOut = new DoubleAnimation(0.01, TimeSpan.FromMilliseconds(Constants.MusicInfoCardPageFadeOutMs))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+            fadeOut.Completed += (s, e) =>
+            {
+                if (token != _pageSwitch || _closed) return;
+                ApplyPage(details);
+                PagesRoot.BeginAnimation(OpacityProperty,
+                    new DoubleAnimation(0.01, 1, TimeSpan.FromMilliseconds(Constants.MusicInfoCardPageFadeInMs))
+                    { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            };
+            PagesRoot.BeginAnimation(OpacityProperty, fadeOut);
+        }
+
+        private void ApplyPage(bool details)
+        {
             PlayerPage.Visibility = details ? Visibility.Collapsed : Visibility.Visible;
             DetailsScroll.Visibility = details ? Visibility.Visible : Visibility.Collapsed;
             PlayerFooter.Visibility = details ? Visibility.Collapsed : Visibility.Visible;
             DetailsFooter.Visibility = details ? Visibility.Visible : Visibility.Collapsed;
-            StyleTab(PlayerTab, PlayerTabText, !details);
-            StyleTab(DetailsTab, DetailsTabText, details);
         }
 
         private void StyleTab(Border tab, TextBlock text, bool on)
@@ -563,7 +588,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
 
         private void HandleInput(ControllerInput button)
         {
-            if (_closed) return;
+            if (_closed || _closing) return;
             if (button == ControllerInput.B || button == ControllerInput.Back) { CloseDialog(); return; }
             if (_rules == null) return; // the songs aren't known yet
 
@@ -579,7 +604,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             switch (command.Kind)
             {
                 case CardCommandKind.Redraw:
-                    if (_rules.Page != pageBefore) ShowPage();
+                    if (_rules.Page != pageBefore) ShowPage(animate: true);
                     Redraw();
                     if (_rules.Live == CardCursor.Songs) ScrollSongIntoView();
                     break;
@@ -765,7 +790,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             {
                 if (_closed || _rules == null || _rules.Page == page) return;
                 _rules.SelectPage(page);
-                ShowPage();
+                ShowPage(animate: true);
                 Redraw();
             };
         }
@@ -877,7 +902,42 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             CompositionTarget.Rendering += onFrame;
         }
 
-        private void CloseDialog() => Window.GetWindow(this)?.Close();
+        // Closing fades the card out first; input is ignored meanwhile (HandleInput checks _closing)
+        private void CloseDialog()
+        {
+            if (_closing) return;
+            _closing = true;
+            var window = Window.GetWindow(this);
+            if (window == null) return;
+            if (!SystemParameters.ClientAreaAnimation) { window.Close(); return; }
+            var fade = new DoubleAnimation(OuterCardBorder.Opacity, 0.01, TimeSpan.FromMilliseconds(Constants.MusicInfoCardCloseMs))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+            fade.Completed += (s, e) => window.Close();
+            OuterCardBorder.BeginAnimation(OpacityProperty, fade);
+        }
+
+        // Opening: one quick fade of the whole card over the window's dark background (the window is opaque: a
+        // see-through one stuttered). Two frames late, as FadeInPages, so the first layout pass doesn't eat it. With
+        // Windows' animations turned off, the card just appears.
+        private void FadeCardIn()
+        {
+            if (!SystemParameters.ClientAreaAnimation)
+            {
+                OuterCardBorder.Opacity = 1;
+                return;
+            }
+            int frames = 0;
+            EventHandler onFrame = null;
+            onFrame = (s, e) =>
+            {
+                if (++frames < 2) return;
+                CompositionTarget.Rendering -= onFrame;
+                OuterCardBorder.BeginAnimation(OpacityProperty,
+                    new DoubleAnimation(0.01, 1, TimeSpan.FromMilliseconds(Constants.MusicInfoCardOpenMs))
+                    { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            };
+            CompositionTarget.Rendering += onFrame;
+        }
 
         private static SolidColorBrush CreateFrozenBrush(Color color)
         {

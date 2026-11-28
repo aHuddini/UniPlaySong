@@ -195,6 +195,10 @@ namespace UniPlaySong.Common
         public const double MusicInfoCardStickPixelsPerSecond = 1400; // scroll speed at full tilt
         public const int MusicInfoCardScrubSeekMs = 150;         // mouse drag on the ring: the audio follows this often
         public const int MusicInfoCardScrubSettleMs = 800;       // after letting go, the knob holds while the audio catches up
+        public const int MusicInfoCardOpenMs = 200;              // opening: the card fades in
+        public const int MusicInfoCardPageFadeOutMs = 120;       // LB/RB: the current page fades out...
+        public const int MusicInfoCardPageFadeInMs = 160;        // ...then the new one fades in
+        public const int MusicInfoCardCloseMs = 140;             // closing: the card fades out, then the window closes
 
         #endregion
     }
