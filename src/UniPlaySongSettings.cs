@@ -1705,6 +1705,7 @@ namespace UniPlaySong
         private bool playOnlyOnGameSelect = false; // Fullscreen: only play game music on explicit A-button select, not D-pad hover
         private RadioMusicSource radioMusicSource = RadioMusicSource.FullLibrary; // Which pool Radio Mode draws from
         private bool radioRediscoverGames = false; // Radio favours games not played in 6+ months, or never
+        private bool radioMatchTempo = true;       // Radio's next song follows the last one in tempo and key
         private RadioMusicSource lastUpsRadioSource = RadioMusicSource.FullLibrary; // Remembers the UPS pool so SwitchRadioMode can toggle back off Spotify
         private string radioCustomFolderPath = null; // legacy single folder, moved into radioCustomFolderPaths on load
         private List<string> radioCustomFolderPaths = new List<string>(); // Radio Mode "Custom Folder" source folders
@@ -1930,6 +1931,12 @@ namespace UniPlaySong
         }
 
         // Which pool Radio Mode draws from when RadioModeEnabled is true.
+        public bool RadioMatchTempo
+        {
+            get => radioMatchTempo;
+            set { radioMatchTempo = value; OnPropertyChanged(); }
+        }
+
         public bool RadioRediscoverGames
         {
             get => radioRediscoverGames;

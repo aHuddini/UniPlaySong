@@ -112,6 +112,7 @@ namespace UniPlaySong.Audio
                 var a = SongAnalysis.Read(VisualizerSongAnalysis.AnalysisPath(songPath, OtherMusicFolder ?? string.Empty),
                     info.Length, info.LastWriteTimeUtc.ToFileTimeUtc());
                 if (a == null) return null;
+                SongTempoIndex.Put(songPath, a);
                 lock (_lock)
                 {
                     if (!_byPath.ContainsKey(songPath)) _order.Enqueue(songPath);

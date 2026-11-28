@@ -2824,6 +2824,8 @@ namespace UniPlaySong
             _songAnalysis = new Audio.SongAnalysisQueue(Controls.MusicVisualControl.RendererPath, VisualAnalysisFolder, _fileLogger);
             _playbackService.OnSongChanged += path => WantSongAnalysis(path);
             _playbackService.OnRadioUpNextChanged += paths => WantSongAnalysis();
+            var gamesForIndex = _gamesPath;
+            System.Threading.Tasks.Task.Run(() => Audio.SongTempoIndex.Build(gamesForIndex));   // tempo/key of songs already analysed
             _playbackService.OnNeedsPlayerSwitch += HandlePlayerSwitchForFormat;
 
             // Central audio-device registry + sleep coordinator. Construct early so

@@ -32,6 +32,12 @@
             <TextBlock Style="{StaticResource UpsHint}"
                        Text="While Radio Mode is on, games you haven't played for six months or more, or never, come up about three times as often. Every game still plays. Not used with Spotify or Custom Folders."/>
 
+            <CheckBox Content="Match the next song's tempo and key"
+                      Style="{StaticResource UpsToggle}" Margin="0,6,0,0"
+                      IsChecked="{Binding Settings.RadioMatchTempo}"/>
+            <TextBlock Style="{StaticResource UpsHint}"
+                       Text="While Radio Mode is on, the next song is chosen to sit close to the one before it in tempo and key, so songs flow into each other. Songs learn their tempo the first time they play, so matching gets better as you listen. Not used with Spotify."/>
+
         </StackPanel>
     </ScrollViewer>
 </UserControl>

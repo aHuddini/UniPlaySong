@@ -187,6 +187,9 @@ namespace UniPlaySong.Common
         public const int AnalysisTimeoutSeconds = 60;      // the renderer is killed after this (a song takes ~1-3 s)
         public const double PhraseWindowSeconds = 8;       // a crossfade may start this much earlier, to begin on a phrase
         public const double CrossfadeMarginSeconds = 2;    // the crossfade's last safe start is this long before it must end
+        public const int RadioMatchCandidates = 3;          // "Match tempo and key": songs drawn, the best kept
+        public const double RadioMatchKeyWeight = 0.3;      // a clashing key counts as this much tempo distance (octaves)
+        public const double RadioMatchNeutralScore = 0.25;  // a song with no analysis scores this (half the largest tempo gap)
 
         #endregion
 
