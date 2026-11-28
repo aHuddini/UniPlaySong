@@ -589,7 +589,8 @@ New ideas brainstormed during the v1.4.6 cycle, audited against the live codebas
 | **Drag-Drop Reorder for Custom Rotation Pool** | Custom Rotation already exists as a `List<Guid>` setting. WPF `ListBox` drag-drop attached properties + ↑/↓ row buttons. Lets users pin favorites to the top of the rotation cycle. Pure UI tweak, no backend change. | Low | Low |
 | **Per-Song Skip Memory** | When user manually skips a song mid-playback (Next), remember it in a session-scoped HashSet. UPS won't re-pick that song for the rest of the session even if shuffle would normally include it. Cleared on Playnite restart. **Opt-in setting** — off by default, user enables in Settings → Playback as `Remember Manual Skips This Session`. **Visible state** — small `(N skipped this session)` counter in top panel tooltip or Now Playing area; click to see list and one-click un-skip. **Hard time bound** — auto-clears at restart; manual "Clear skip memory" button in Settings. Debug log lines surface skip-block events for transparency. Distinct from the existing permanent-per-game "Don't Play This Song Skip List" idea. | Low | Medium |
 | ~~**"Queue Next Game's Music" in Radio Mode**~~ ✅ | **Shipped v1.9.5** as "Play Next in Radio Queue": a 5-song `RadioUpNextQueue` that every radio pick takes from, a pick jumping to its front, and the `UPS_RadioUpNext` theme list. Game music only; Spotify's queue isn't reachable over SMTC. | Low | Low |
-| **Restore Last Volume on Restart** (on request) | Volume changed from a theme or add-on music player (AnikiHelper's buttons write `Settings.MusicVolume` in memory by reflection) lasts the session only; a restart brings back the saved Music Volume. Build only if users or theme devs ask (owner, 2026-11-26). Don't write the player's live volume back - it includes fades and Calm Down. Worked-out design (built and reverted 2026-11-26, never merged): in `OnSettingsServicePropertyChanged`, on a `MusicVolume` write call `_playbackService.SetVolume` and save `_settings` 1 s after the last write (a DispatcherTimer, so a run of presses is one save); flush a pending save in `OnApplicationStopped`; skip when `SettingsLoadedFromDisk` is false; skip while the settings window is open - `BeginEdit` adopts the live settings object, so without an `IsEditing` flag a cancelled volume change would already be on disk. Alternative: a public `SetMusicVolume(int)` that saves, called by Aniki instead of reflection. | Low | Medium |
+| **Restore Last Volume on Restart** (on request) | Volume changed from a theme or add-on music player (AnikiHelper's buttons write `Settings.MusicVolume` in memory by reflection) lasts the session only; a restart brings back the saved Music Volume. Build only if users or theme devs ask (owner, 2026-11-26). Don't write the player's live volume back - it includes fades and Calm Down. Worked-out design (built and reverted 2026-11-26, never merged): in `OnSettingsServicePropertyChanged`, on a `MusicVolume` write call `_playbackService.SetVolume` and save `_settings` 1 s after the last write (a DispatcherTimer, so a run of presses is one save); flush a pending save in `OnApplicationStopped`; skip when `SettingsLoadedFromDisk` is false; skip while the settings window is open - `BeginEdit` adopts the live settings object, so without an `IsEditing` flag a cancelled volume change would already be on disk. Alternative: a public `SetMusicVolume(int)` that saves, called by Aniki instead of reflection. | Low | Medium |
+| **Session Toggles: buttons "for now", settings "from now on"** (planned, owner 2026-11-28) | Theme buttons, the hover card, the Music Info Card, the top panel and shortcuts change settings for this session only; the settings dialog and Fullscreen Quick Settings save. Fixes a leak where a UPS button's save also wrote a theme's in-memory change to disk (reported as "Radio Mode on by default"). Design: saved settings + session overrides, saves serialise only the saved layer. Full plan: `roadmaps/SESSION_TOGGLES_PLAN.md`. | Medium | High |
 
 ### Novel / Functional
 
@@ -706,43 +707,44 @@ Technical improvements and library integrations identified through research. The
 3. **Per-File Loop Override for non-NSF chiptune formats** — trivial `GmeReader` extension of existing manifest
 4. **Top Panel Tooltip Shows Current Auto-Play Mode** — 2-line change, big discoverability win
 5. **Scrobbling (Last.fm / ListenBrainz)** — simple HTTP POST, ListenBrainz is MIT-friendly and accepts game music metadata
-6. **Restore Last Volume on Restart** (on request) — theme/add-on music-player volume is session-only; design kept in "v1.5+ Opportunities" below
-7. **Right-click song → "Lock as #1 in Custom Rotation"** — surfaces an existing under-discovered feature (v1.5 idea, see below)
-8. ~~**"Queue Next Game's Music" in Radio Mode**~~ — shipped v1.9.5
-9. Gapless playback
-10. Per-game effects presets
-11. OBS text file export
-12. Sleep timer
-13. Don't Play This Song skip list
-14. "Surprise Me" button
-15. Playback memory across sessions — per-song resume within a session shipped v1.8.2; across restarts is open
-16. ~~Quick mute toggle~~ ✅ — **Shipped** (`togglemute` URI / theme command)
-17. Copy song info to clipboard
-18. ~~Total listening time tracker~~ ✅ — **Shipped v1.8.8** as listening history (Library → Statistics)
-19. **Personal top charts (most-played games/songs)** — *all-time* shipped v1.8.8 (most-played track, top games by time listened). The week/month filtering is NOT shipped and needs dated events; see the Dashboard & Statistics row.
-20. Auto-skip short files
-21. ~~"Calm Down" mode~~ ✅ — **Shipped v1.5.0**
-22. Audio ducking during game selection
-23. Per-game visualizer theme
-24. Now playing game cover
-25. Song preview on hover
-26. Series/franchise playlist
-27. Era-based playlists
-28. Auto-reverb by genre
-29. Playtime-weighted shuffle
-30. ~~Playnite URI handler~~ ✅ — **Shipped** (`uniplaysong` URI commands); open: play-a-game's-music deep link
-31. ~~Default music randomization~~ ✅ — **Shipped v1.5.0**
-32. Shuffle indicator in Now Playing
-33. Volume percentage in tooltip
-34. ~~Replay current song~~ ✅ — **Shipped** (`restart` URI, media-key Previous, dashboard)
-35. Song intro skip
-36. Listening session recap
-37. Auto-pause on battery saver
-38. ~~"Music Only" game filter button~~ ✅ — **Shipped** as `Has Music` / `No Music` tags
-39. Diagnose corrupt chiptune files on load
-40. Drag-Drop Reorder for Custom Rotation Pool (v1.5 idea, see below)
-41. Per-Song Skip Memory (opt-in, with visible counter — v1.5 idea, see below)
-42. Auto-Generate `.m3u` Playlists per Custom Filter (v1.5 idea, see below)
+6. **Session Toggles** (planned) — buttons change settings for this session, the settings dialog and Fullscreen Quick Settings save; fixes the theme-write leak behind "Radio Mode on by default". Plan: `SESSION_TOGGLES_PLAN.md`
+7. **Restore Last Volume on Restart** (on request) — theme/add-on music-player volume is session-only; design kept in "v1.5+ Opportunities" below
+8. **Right-click song → "Lock as #1 in Custom Rotation"** — surfaces an existing under-discovered feature (v1.5 idea, see below)
+9. ~~**"Queue Next Game's Music" in Radio Mode**~~ — shipped v1.9.5
+10. Gapless playback
+11. Per-game effects presets
+12. OBS text file export
+13. Sleep timer
+14. Don't Play This Song skip list
+15. "Surprise Me" button
+16. Playback memory across sessions — per-song resume within a session shipped v1.8.2; across restarts is open
+17. ~~Quick mute toggle~~ ✅ — **Shipped** (`togglemute` URI / theme command)
+18. Copy song info to clipboard
+19. ~~Total listening time tracker~~ ✅ — **Shipped v1.8.8** as listening history (Library → Statistics)
+20. **Personal top charts (most-played games/songs)** — *all-time* shipped v1.8.8 (most-played track, top games by time listened). The week/month filtering is NOT shipped and needs dated events; see the Dashboard & Statistics row.
+21. Auto-skip short files
+22. ~~"Calm Down" mode~~ ✅ — **Shipped v1.5.0**
+23. Audio ducking during game selection
+24. Per-game visualizer theme
+25. Now playing game cover
+26. Song preview on hover
+27. Series/franchise playlist
+28. Era-based playlists
+29. Auto-reverb by genre
+30. Playtime-weighted shuffle
+31. ~~Playnite URI handler~~ ✅ — **Shipped** (`uniplaysong` URI commands); open: play-a-game's-music deep link
+32. ~~Default music randomization~~ ✅ — **Shipped v1.5.0**
+33. Shuffle indicator in Now Playing
+34. Volume percentage in tooltip
+35. ~~Replay current song~~ ✅ — **Shipped** (`restart` URI, media-key Previous, dashboard)
+36. Song intro skip
+37. Listening session recap
+38. Auto-pause on battery saver
+39. ~~"Music Only" game filter button~~ ✅ — **Shipped** as `Has Music` / `No Music` tags
+40. Diagnose corrupt chiptune files on load
+41. Drag-Drop Reorder for Custom Rotation Pool (v1.5 idea, see below)
+42. Per-Song Skip Memory (opt-in, with visible counter — v1.5 idea, see below)
+43. Auto-Generate `.m3u` Playlists per Custom Filter (v1.5 idea, see below)
 
 ### High-Value Features (Medium effort, big impact)
 

@@ -406,7 +406,7 @@
 <div class="stats">
   <div class="stat-card"><div class="number">216</div><div class="label">Ideas Tracked</div></div>
   <div class="stat-card"><div class="number" style="color: var(--low);">106</div><div class="label">Shipped</div></div>
-  <div class="stat-card"><div class="number">33</div><div class="label">Quick Wins Left</div></div>
+  <div class="stat-card"><div class="number">34</div><div class="label">Quick Wins Left</div></div>
   <div class="stat-card"><div class="number">18</div><div class="label">High Value</div></div>
 </div>
 
@@ -1005,6 +1005,11 @@
 <tr><td class="cb-cell"><input type="checkbox"></td><td class="feature-name"><strong>Restore Last Volume on Restart</strong> (on request)</td><td class="feature-desc">Volume changed from a theme or add-on music player (AnikiHelper's buttons write <code>Settings.MusicVolume</code> in memory by reflection) lasts the session only; a restart brings back the saved Music Volume. Build only if users or theme devs ask (owner, 2026-11-26). Don't write the player's live volume back - it includes fades and Calm Down. Worked-out design (built and reverted 2026-11-26, never merged): in <code>OnSettingsServicePropertyChanged</code>, on a <code>MusicVolume</code> write call <code>_playbackService.SetVolume</code> and save <code>_settings</code> 1 s after the last write (a DispatcherTimer, so a run of presses is one save); flush a pending save in <code>OnApplicationStopped</code>; skip when <code>SettingsLoadedFromDisk</code> is false; skip while the settings window is open - <code>BeginEdit</code> adopts the live settings object, so without an <code>IsEditing</code> flag a cancelled volume change would already be on disk. Alternative: a public <code>SetMusicVolume(int)</code> that saves, called by Aniki instead of reflection.</td><td class="feature-effort"><span class="badge badge-low">Low</span></td><td class="feature-impact"><span class="badge badge-medium">Medium</span></td></tr>
 </tbody>
 </table>
+<table>
+<thead><tr><th><strong>Session Toggles: buttons "for now", settings "from now on"</strong> (planned, owner 2026-11-28)</th><th>Theme buttons, the hover card, the Music Info Card, the top panel and shortcuts change settings for this session only; the settings dialog and Fullscreen Quick Settings save. Fixes a leak where a UPS button's save also wrote a theme's in-memory change to disk (reported as "Radio Mode on by default"). Design: saved settings + session overrides, saves serialise only the saved layer. Full plan: <code>roadmaps/SESSION_TOGGLES_PLAN.md</code>.</th><th>Medium</th><th>High</th></tr></thead>
+<tbody>
+</tbody>
+</table>
 <h3 style="color: var(--text-dim); font-size: 1.1rem; margin: 1.5rem 0 0.5rem 0;">Novel / Functional</h3>
 <table data-category="v1.5+ Opportunities Identified">
 <thead><tr><th style="width:36px"></th><th>Feature</th><th>Description</th><th class="sortable" data-sort="effort">Effort</th><th class="sortable" data-sort="impact">Impact</th></tr></thead>
@@ -1125,6 +1130,7 @@
 <li><strong>Per-File Loop Override for non-NSF chiptune formats</strong> — trivial <code>GmeReader</code> extension of existing manifest</li>
 <li><strong>Top Panel Tooltip Shows Current Auto-Play Mode</strong> — 2-line change, big discoverability win</li>
 <li><strong>Scrobbling (Last.fm / ListenBrainz)</strong> — simple HTTP POST, ListenBrainz is MIT-friendly and accepts game music metadata</li>
+<li><strong>Session Toggles</strong> (planned) — buttons change settings for this session, the settings dialog and Fullscreen Quick Settings save; fixes the theme-write leak behind "Radio Mode on by default". Plan: <code>SESSION_TOGGLES_PLAN.md</code></li>
 <li><strong>Restore Last Volume on Restart</strong> (on request) — theme/add-on music-player volume is session-only; design kept in "v1.5+ Opportunities" below</li>
 <li><strong>Right-click song → "Lock as #1 in Custom Rotation"</strong> — surfaces an existing under-discovered feature (v1.5 idea, see below)</li>
 <li><s><strong>"Queue Next Game's Music" in Radio Mode</strong></s> — shipped v1.9.5</li>
