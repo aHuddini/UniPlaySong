@@ -559,6 +559,14 @@ Bulk converts all music files in the library to a target format (OGG or MP3) at 
 
 **Settings:** `ConversionTargetFormat` (default: `"ogg"`), `ConversionBitrate` (default: `"192"`), `ConversionKeepOriginals` (default: `false`). UI in Editing tab > Bulk Actions > Format Conversion.
 
+### 14. Song Analysis, Radio Transitions and Controller Rumble (1.9.6)
+
+**Background analysis** (`Audio/SongAnalysisQueue`): the playing song and Radio's whole Up Next queue are analysed one at a time off the UI thread, through the shipped visualizer renderer's headless `--analyze`. `VabWriter` writes the result as the visualizer's own `.vab`, byte-identical, so both share one file. The song is copied through a `FileShare.Delete` handle before decoding, so normalize, trim or delete never meet a locked file. `SongAnalysisCache` holds recent analyses; `SongTempoIndex` keeps every song's tempo and key in memory for radio.
+
+**Radio transitions:** `CrossfadeCoordinator` asks `PhraseBoundary` for a start point on an analysed song, so a crossfade begins on a phrase (else a bar) up to 8 s early. With "Match tempo and key" on, `MusicPlaybackService.PickForRadio` draws three candidates and keeps the one `RadioMatch` scores nearest the last song; each match is logged as `[RadioMatch]`.
+
+**Controller rumble** (experimental, Fullscreen, off by default): each song's `EffectsChain` hands its audio to `BassKickTap` through the `Dry` hook, after Slow sets the speed and before any effect, tagged with the song's `VisualizationDataProvider` so only the song being played is heard. `BassOnsets` finds bass hits with a 30 ms look-ahead (the output queue plays each block 150+ ms after it is read) and sizes each pulse against the song's recent strong hits. `BeatRumbleDriver` applies pulses through XInput when the device plays that frame, only while the selected game's own music plays (`IsGameMusic`). Tuned offline against whole-song bass onsets: precision ~0.97, recall ~0.89.
+
 ## Design Patterns
 
 ### 1. Service Locator Pattern
