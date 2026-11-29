@@ -16,6 +16,7 @@ docs/release_notes/
 docs/dev_docs/roadmaps/
 .claude/
 CLAUDE.md
+AGENTS.md
 .superpowers/
 docs/superpowers/
 # Working plans are local-only; the shipped ones that predate this rule are
