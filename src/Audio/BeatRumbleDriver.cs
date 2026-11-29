@@ -4,7 +4,8 @@ using UniPlaySong.Common;
 
 namespace UniPlaySong.Audio
 {
-    // Fullscreen controller rumble that follows the music's bass as it is heard, wherever music plays (library, details,
+    // Fullscreen controller rumble: on an analysed song (SongAnalysisCache) a pulse on each beat as it is heard, as
+    // strong as the bass then; otherwise the bass itself, as it is heard, wherever music plays (library, details,
     // any page; game songs, Spotify through Live Effects, chiptunes alike). Each tick applies the bass level now being
     // heard (BassKickTap); the motor jumps up with a hit and eases off after it. Xbox-type pads (XInputRumble). Quiet
     // when the setting is off or Playnite isn't the active window; silence is quiet by itself.
@@ -20,6 +21,11 @@ namespace UniPlaySong.Audio
         private string _idle = "off";
         private int _reportTick;
         private double _reportPeak;
+        private double _lastHeard;     // the latest bass level heard
+        private int _beatSong;         // the song _beats belongs to (provider SongId)
+        private BeatTimeline _beats;   // its analysed beats, when known
+        private int _beatCheckTick;    // when to look in the cache again for a song not analysed yet
+        private string _mode;          // "beats" or "bass", for the debug line
 
         // active: one of Playnite's windows is the active one
         public BeatRumbleDriver(Func<UniPlaySongSettings> settings, Func<bool> active, FileLogger log = null)
@@ -48,20 +54,49 @@ namespace UniPlaySong.Audio
                 return;
             }
 
-            // Up at once with a hit, down gradually after it, so a kick is a jolt rather than a click
             double heard = BassKickTap.TakeHeard(Constants.RumbleLeadSeconds);
-            if (heard >= 0) _motor = heard >= _motor ? heard : Math.Max(heard, _motor * Constants.HapticRelease);
+            if (heard >= 0) _lastHeard = heard;
+            var p = VisualizationDataProvider.Current;
+            var beats = BeatsFor(p);
+            if (beats != null)
+            {
+                // An analysed song: a pulse on each beat as it is heard, as strong as the bass is at that moment
+                double audible = p.SongSeconds;
+                var clock = p.Clock;
+                if (clock != null) audible -= (clock.FramesSubmitted - clock.FramesPlayed) / (double)clock.WaveFormat.SampleRate;
+                _motor = audible >= 0 && beats.Due(audible)
+                    ? Math.Max(_lastHeard, Constants.RumbleBeatFloor)
+                    : _motor * Constants.HapticRelease;
+            }
+            // Otherwise the bass itself: up at once with a hit, down gradually after it, so a kick is a jolt not a click
+            else if (heard >= 0) _motor = heard >= _motor ? heard : Math.Max(heard, _motor * Constants.HapticRelease);
             else _motor *= Constants.HapticRelease;   // nothing new played (paused, between songs): fade out
             if (_motor < 0.02) _motor = 0;
 
             _reportPeak = Math.Max(_reportPeak, _motor);
             if (unchecked(Environment.TickCount - _reportTick) >= 5000)
             {
-                _log?.Debug($"[Rumble] last 5 s: peak {_reportPeak:0.00}");
+                _log?.Debug($"[Rumble] last 5 s: peak {_reportPeak:0.00} on {(beats != null ? "analysed beats" : "the bass")}");
                 _reportPeak = 0;
                 _reportTick = Environment.TickCount;
             }
             Send(_motor * Math.Max(0, Math.Min(100, settings.VisualizerBeatRumbleStrength)) / 100.0);
+        }
+
+        // The playing song's analysed beats, once SongAnalysisCache knows them (the background analysis may take a few
+        // seconds after a song starts: looked for again every second); null meanwhile and for Spotify
+        private BeatTimeline BeatsFor(VisualizationDataProvider p)
+        {
+            if (p == null || string.IsNullOrEmpty(p.SongPath)) return null;
+            if (p.SongId != _beatSong) { _beatSong = p.SongId; _beats = null; _beatCheckTick = Environment.TickCount; }
+            if (_beats == null && unchecked(Environment.TickCount - _beatCheckTick) >= 0)
+            {
+                _beatCheckTick = Environment.TickCount + 1000;
+                if (SongAnalysisCache.TryGetCached(p.SongPath, out var a) && a.Beats.Length > 0) _beats = new BeatTimeline(a.Beats);
+                string mode = _beats != null ? "beats" : "bass";
+                if (mode != _mode) { _mode = mode; _log?.Debug($"[Rumble] {System.IO.Path.GetFileName(p.SongPath)}: following {(_beats != null ? "its analysed beats" : "the bass")}"); }
+            }
+            return _beats;
         }
 
         private void Send(double strength)

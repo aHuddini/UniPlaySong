@@ -206,6 +206,11 @@ namespace UniPlaySong.Common
         public const double HapticEnergyFloor = 1e-6;      // quieter than this is silence
         public const double HapticRelease = 0.75;          // per 15 ms tick: how fast the motor eases off after a hit
         public const double RumbleLeadSeconds = 0.02;      // apply a level this early: the motor takes a moment to spin up
+        // An analysed song pulses on its beats (BeatTimeline)
+        public const double RumbleLateSeconds = 0.08;      // a beat noticed later than this is skipped, not pulsed late
+        public const double RumbleSeekBackSeconds = 0.25;  // the position going back more than this is a seek
+        public const double RumbleJumpSeconds = 1.0;       // ...or forward more than this
+        public const double RumbleBeatFloor = 0.3;         // a beat's pulse is at least this strong, however quiet the bass
 
         #endregion
 
