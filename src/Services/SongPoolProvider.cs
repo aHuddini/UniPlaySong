@@ -159,13 +159,13 @@ namespace UniPlaySong.Services
             return songs;
         }
 
-        // favour (radio only): a game not played in a while is listed RadioRediscoverWeight times, so picks, which draw
+        // favour (radio only): a game not played in a while is listed RadioRediscover.Weight times, so picks, which draw
         // evenly from the list, land on it that much more often
         private void AddSongsFor(Playnite.SDK.Models.Game game, List<string> songs, bool favour = false)
         {
             var gameSongs = _fileService()?.GetAvailableSongs(game);
             if (gameSongs == null || gameSongs.Count == 0) return;
-            int copies = favour && RadioRediscover.IsFavoured(game.LastActivity, DateTime.Now) ? Constants.RadioRediscoverWeight : 1;
+            int copies = favour && RadioRediscover.IsFavoured(game.LastActivity, DateTime.Now) ? RadioRediscover.Weight : 1;
             for (int i = 0; i < copies; i++) songs.AddRange(gameSongs);
         }
     }

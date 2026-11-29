@@ -15,7 +15,6 @@ using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Events;
 using Playnite.SDK.Models;
-using UniPlaySong.Common;
 using UniPlaySong.Controls;
 using UniPlaySong.Features.MusicInfoCard.Models;
 using UniPlaySong.Features.MusicInfoCard.Player;
@@ -33,6 +32,20 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
     // carries the commands out through the host.
     public partial class ControllerMusicInfoCardDialog : UserControl, IControllerInputReceiver
     {
+        // Tuning
+        private const int SeekRepeatMs = 180;               // LT/RT held: one more step this often
+        private const int PositionRefreshMs = 250;          // ring, line and toggles refresh while open
+        private const int LoaderGraceMs = 200;              // "Reading metadata" shows only if reading takes longer
+        private const int DirectionDebounceMs = 150;        // a D-pad press arrives twice: controller event + arrow key
+        private const double ScrollStickDeadzone = 0.25;    // right-stick tilt before it scrolls
+        private const double ScrollPixelsPerSecond = 1400;  // scroll speed at full tilt
+        private const int ScrubSeekMs = 150;                // mouse drag on the ring: the audio follows this often
+        private const int ScrubSettleMs = 800;              // after letting go, the knob holds while the audio catches up
+        private const int OpenMs = 200;                     // opening: the card fades in
+        private const int PageFadeOutMs = 120;              // LB/RB: the current page fades out...
+        private const int PageFadeInMs = 160;               // ...then the new one fades in
+        private const int CloseMs = 140;                    // closing: the card fades out, then the window closes
+
         private static readonly ILogger Logger = global::UniPlaySong.Common.GatedLogger.Get();
 
         private CancellationTokenSource _cts;
@@ -222,7 +235,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
 
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
-                await System.Threading.Tasks.Task.Delay(Constants.MusicInfoCardLoaderGraceMs).ConfigureAwait(false);
+                await System.Threading.Tasks.Task.Delay(LoaderGraceMs).ConfigureAwait(false);
                 if (token.IsCancellationRequested) return;
                 _ = Dispatcher.BeginInvoke(new Action(() =>
                 {
@@ -393,7 +406,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             Redraw();
             ScrollSongIntoView();
 
-            _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Constants.MusicInfoCardPositionRefreshMs) };
+            _refresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(PositionRefreshMs) };
             _refresh.Tick += (s, e) => { if (!_closed) RefreshPlayback(); };
             if (!_closed) _refresh.Start();
         }
@@ -528,14 +541,14 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             if (!animate || !SystemParameters.ClientAreaAnimation) { ApplyPage(details); return; }
 
             int token = ++_pageSwitch;
-            var fadeOut = new DoubleAnimation(0.01, TimeSpan.FromMilliseconds(Constants.MusicInfoCardPageFadeOutMs))
+            var fadeOut = new DoubleAnimation(0.01, TimeSpan.FromMilliseconds(PageFadeOutMs))
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
             fadeOut.Completed += (s, e) =>
             {
                 if (token != _pageSwitch || _closed) return;
                 ApplyPage(details);
                 PagesRoot.BeginAnimation(OpacityProperty,
-                    new DoubleAnimation(0.01, 1, TimeSpan.FromMilliseconds(Constants.MusicInfoCardPageFadeInMs))
+                    new DoubleAnimation(0.01, 1, TimeSpan.FromMilliseconds(PageFadeInMs))
                     { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             };
             PagesRoot.BeginAnimation(OpacityProperty, fadeOut);
@@ -595,7 +608,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             if (IsDirection(button))
             {
                 var now = DateTime.Now;
-                if ((now - _lastDirectionTime).TotalMilliseconds < Constants.MusicInfoCardDirectionDebounceMs) return;
+                if ((now - _lastDirectionTime).TotalMilliseconds < DirectionDebounceMs) return;
                 _lastDirectionTime = now;
             }
 
@@ -668,7 +681,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             RefreshPlayback();
         }
 
-        // LT/RT held: one more step every MusicInfoCardSeekRepeatMs, after a short first wait, until released
+        // LT/RT held: one more step every SeekRepeatMs, after a short first wait, until released
         private void StartSeekRepeat(double seconds)
         {
             if (_closed) return;
@@ -679,12 +692,12 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
                 _seekRepeat.Tick += (s, e) =>
                 {
                     if (_closed) { _seekRepeat.Stop(); return; }
-                    _seekRepeat.Interval = TimeSpan.FromMilliseconds(Constants.MusicInfoCardSeekRepeatMs);
+                    _seekRepeat.Interval = TimeSpan.FromMilliseconds(SeekRepeatMs);
                     Seek(_repeatSeconds);
                 };
             }
             _seekRepeat.Stop();
-            _seekRepeat.Interval = TimeSpan.FromMilliseconds(Constants.MusicInfoCardSeekRepeatMs * 2.5);
+            _seekRepeat.Interval = TimeSpan.FromMilliseconds(SeekRepeatMs * 2.5);
             _seekRepeat.Start();
         }
 
@@ -749,7 +762,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
                 {
                     ScrubTo(_ringScrub.Value, force: true); // land exactly where the knob was let go
                     _ringScrub = null;
-                    _ringHoldUntil = DateTime.UtcNow.AddMilliseconds(Constants.MusicInfoCardScrubSettleMs);
+                    _ringHoldUntil = DateTime.UtcNow.AddMilliseconds(ScrubSettleMs);
                     Redraw();
                 }
                 RingSlot.ReleaseMouseCapture();
@@ -759,13 +772,13 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
 
         private (double X, double Y) FromRingCentre(Point p) => (p.X - RingSlot.ActualWidth / 2, p.Y - RingSlot.ActualHeight / 2);
 
-        // The knob follows the hand at once; the audio follows at most every MusicInfoCardScrubSeekMs, and exactly on release
+        // The knob follows the hand at once; the audio follows at most every ScrubSeekMs, and exactly on release
         private void ScrubTo(double fraction, bool force)
         {
             _ringScrub = fraction;
             Ring.Progress = fraction;
             var now = DateTime.UtcNow;
-            if (!force && (now - _lastScrubSeek).TotalMilliseconds < Constants.MusicInfoCardScrubSeekMs) return;
+            if (!force && (now - _lastScrubSeek).TotalMilliseconds < ScrubSeekMs) return;
             _lastScrubSeek = now;
             _host?.SeekTo?.Invoke(fraction * 100);
         }
@@ -837,7 +850,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             _stickPoll.Tick += (s, e) =>
             {
                 if (_rules?.RightStickJogs == true) return;
-                if (!_stickScrolling && Math.Abs(_stick().Y) >= Constants.MusicInfoCardStickDeadzone) StartStickFrames();
+                if (!_stickScrolling && Math.Abs(_stick().Y) >= ScrollStickDeadzone) StartStickFrames();
             };
             _stickPoll.Start();
         }
@@ -868,10 +881,10 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             double y = _stick().Y;
             double a = Math.Abs(y);
             double target = 0;
-            if (a >= Constants.MusicInfoCardStickDeadzone)
+            if (a >= ScrollStickDeadzone)
             {
-                double t = (a - Constants.MusicInfoCardStickDeadzone) / (1 - Constants.MusicInfoCardStickDeadzone);
-                target = Math.Sign(y) * t * t * Constants.MusicInfoCardStickPixelsPerSecond;
+                double t = (a - ScrollStickDeadzone) / (1 - ScrollStickDeadzone);
+                target = Math.Sign(y) * t * t * ScrollPixelsPerSecond;
             }
             _stickVelocity += (target - _stickVelocity) * Math.Min(1, dt * 12);
 
@@ -910,7 +923,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
             var window = Window.GetWindow(this);
             if (window == null) return;
             if (!SystemParameters.ClientAreaAnimation) { window.Close(); return; }
-            var fade = new DoubleAnimation(OuterCardBorder.Opacity, 0.01, TimeSpan.FromMilliseconds(Constants.MusicInfoCardCloseMs))
+            var fade = new DoubleAnimation(OuterCardBorder.Opacity, 0.01, TimeSpan.FromMilliseconds(CloseMs))
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
             fade.Completed += (s, e) => window.Close();
             OuterCardBorder.BeginAnimation(OpacityProperty, fade);
@@ -933,7 +946,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Views
                 if (++frames < 2) return;
                 CompositionTarget.Rendering -= onFrame;
                 OuterCardBorder.BeginAnimation(OpacityProperty,
-                    new DoubleAnimation(0.01, 1, TimeSpan.FromMilliseconds(Constants.MusicInfoCardOpenMs))
+                    new DoubleAnimation(0.01, 1, TimeSpan.FromMilliseconds(OpenMs))
                     { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             };
             CompositionTarget.Rendering += onFrame;

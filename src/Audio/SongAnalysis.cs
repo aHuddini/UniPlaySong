@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using UniPlaySong.Common;
 
 namespace UniPlaySong.Audio
 {
@@ -92,6 +91,7 @@ namespace UniPlaySong.Audio
     // touching the disk. Filled off the UI thread by SongAnalysisQueue (Load); read anywhere (TryGetCached).
     internal static class SongAnalysisCache
     {
+        private const int Capacity = 16;   // analyses kept in memory (the playing song and those queued)
         private static readonly object _lock = new object();
         private static readonly Dictionary<string, SongAnalysis> _byPath = new Dictionary<string, SongAnalysis>(StringComparer.OrdinalIgnoreCase);
         private static Queue<string> _order = new Queue<string>();
@@ -123,7 +123,7 @@ namespace UniPlaySong.Audio
                 {
                     if (!_byPath.ContainsKey(songPath)) _order.Enqueue(songPath);
                     _byPath[songPath] = a;
-                    while (_order.Count > Constants.SongAnalysisCacheSize) _byPath.Remove(_order.Dequeue());
+                    while (_order.Count > Capacity) _byPath.Remove(_order.Dequeue());
                 }
                 return a;
             }

@@ -18,10 +18,16 @@ namespace UniPlaySong.Audio
     // Radio's next pick with "Match tempo and key" on: of candidates drawn at random as usual, the one that follows the
     // previous song best - closest in tempo (half and double time count as close) plus a penalty for a key that clashes
     // (same key, a fifth away, or the relative major/minor sit well). A song with no analysis scores a fixed middle
-    // (RadioMatchNeutralScore), so analysed songs aren't systematically preferred or avoided; with nothing known about
+    // (NeutralScore), so analysed songs aren't systematically preferred or avoided; with nothing known about
     // the previous song the first candidate wins, exactly today's random pick. Pure.
     internal static class RadioMatch
     {
+        // Tuning
+        internal const int Candidates = 3;         // songs drawn per pick, the best kept (read by MusicPlaybackService)
+        private const double KeyWeight = 0.3;      // a clashing key counts as this much tempo distance (octaves)
+        private const double NeutralScore = 0.5;   // a song with no analysis scores as an average analysed one:
+                                                   // mean tempo gap 0.25 + most key pairs clash (5/6 x 0.3)
+
         public static int Best(TempoKey? previous, IReadOnlyList<TempoKey?> candidates)
         {
             if (previous == null || candidates == null || candidates.Count < 2) return 0;
@@ -29,7 +35,7 @@ namespace UniPlaySong.Audio
             double bestScore = double.MaxValue;
             for (int i = 0; i < candidates.Count; i++)
             {
-                double score = candidates[i] == null ? Constants.RadioMatchNeutralScore : Score(previous.Value, candidates[i].Value);
+                double score = candidates[i] == null ? NeutralScore : Score(previous.Value, candidates[i].Value);
                 if (score < bestScore) { bestScore = score; best = i; }
             }
             return best;
@@ -44,7 +50,7 @@ namespace UniPlaySong.Audio
                 double d = Math.Log(b.Bpm / a.Bpm, 2);
                 tempo = Math.Abs(d - Math.Round(d));
             }
-            return tempo + (KeysFit(a, b) ? 0 : Constants.RadioMatchKeyWeight);
+            return tempo + (KeysFit(a, b) ? 0 : KeyWeight);
         }
 
         private static bool KeysFit(TempoKey a, TempoKey b)

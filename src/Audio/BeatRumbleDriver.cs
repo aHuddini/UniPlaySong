@@ -13,6 +13,10 @@ namespace UniPlaySong.Audio
     // A timer ticks every 15 ms while the setting is on, every 500 ms (to notice it turning on) while it is off.
     internal sealed class BeatRumbleDriver : IDisposable
     {
+        // Tuning
+        private const double Release = 0.75;       // per 15 ms tick: how fast the motor eases off after a hit
+        private const double LeadSeconds = 0.02;   // apply a pulse this early: the motor takes a moment to spin up
+
         private readonly Func<UniPlaySongSettings> _settings;
         private readonly Func<bool> _active;
         private readonly Func<string> _gameMusicFolder;
@@ -58,9 +62,9 @@ namespace UniPlaySong.Audio
             }
 
             // up at once with a hit, down gradually after it, so a kick is a jolt not a click
-            double hit = BassKickTap.TakeHeard(Constants.RumbleLeadSeconds);
+            double hit = BassKickTap.TakeHeard(LeadSeconds);
             if (hit > 0) _reportHits++;
-            _motor = hit > _motor ? hit : _motor * Constants.HapticRelease;
+            _motor = hit > _motor ? hit : _motor * Release;
             if (_motor < 0.02) _motor = 0;
 
             _reportPeak = Math.Max(_reportPeak, _motor);

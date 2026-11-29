@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UniPlaySong.Audio;
-using UniPlaySong.Common;
 
 namespace UniPlaySong.Tests.Audio
 {
@@ -10,7 +9,7 @@ namespace UniPlaySong.Tests.Audio
     [TestFixture]
     public class BassOnsetsTests
     {
-        // Feeds energies hop by hop; the pulses by the hop they belong to (Feed answers OnsetLookaheadHops later)
+        // Feeds energies hop by hop; the pulses by the hop they belong to (Feed answers BassOnsets.LookaheadHops later)
         private static Dictionary<int, double> Pulses(IList<double> energies)
         {
             var o = new BassOnsets();
@@ -18,7 +17,7 @@ namespace UniPlaySong.Tests.Audio
             for (int i = 0; i < energies.Count; i++)
             {
                 double v = o.Feed(energies[i]);
-                if (v > 0) pulses[i - Constants.OnsetLookaheadHops] = v;
+                if (v > 0) pulses[i - BassOnsets.LookaheadHops] = v;
             }
             return pulses;
         }
@@ -58,7 +57,7 @@ namespace UniPlaySong.Tests.Audio
             var pulses = Pulses(Song(1000, beat => beat == 12 ? 3.0 : 30.0));
             Assert.AreEqual(1.0, pulses[200 + 11 * 50], 1e-9);
             Assert.Less(pulses[200 + 12 * 50], 0.8);
-            Assert.GreaterOrEqual(pulses[200 + 12 * 50], Constants.RumblePulseFloor);
+            Assert.GreaterOrEqual(pulses[200 + 12 * 50], BassOnsets.PulseFloor);
         }
 
         // A faint rise far below the song's recent loud bass (an intro, a breakdown) stays still

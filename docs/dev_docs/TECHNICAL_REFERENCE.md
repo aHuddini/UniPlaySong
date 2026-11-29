@@ -1189,6 +1189,9 @@ Old v1.0 caches are automatically cleared on first access.
 
 **Location**: `Common/Constants.cs`
 
+Shared values and outside-world facts only. Tuning that one class owns (timings, thresholds, sizes) is a `private const` at
+the top of that class under `// Tuning` - e.g. the Music Info Card's fades, controller rumble, radio matching.
+
 ### Volume Constants
 ```csharp
 public const double DefaultTargetVolume = 0.5;        // 0.0-1.0

@@ -29,11 +29,14 @@ namespace UniPlaySong.Audio
     // Analyses the songs about to play in the background, into the visualizer's own files (VisualAnalysis\*.vab), so the
     // visualizer, radio's transitions and controller rumble share one analysis and the library fills up as music is
     // heard. One song at a time, off the UI thread: the same decode as the visualizer (DecodeToFile), the shipped
-    // renderer's headless --analyze (below-normal priority, killed after AnalysisTimeoutSeconds), then VabWriter.
+    // renderer's headless --analyze (below-normal priority, killed after TimeoutSeconds), then VabWriter.
     // A song whose file changes while it is analysed gets no file (it is taken again, as it now is); a failure isn't
     // retried until Playnite restarts. Songs already analysed are read into SongAnalysisCache instead.
     internal sealed class SongAnalysisQueue : IDisposable
     {
+        // Tuning
+        private const int TimeoutSeconds = 60;   // the renderer is killed after this (a song takes ~1-3 s)
+
         private readonly string _renderer;
         private readonly string _otherMusicFolder;
         private readonly FileLogger _log;
@@ -187,12 +190,12 @@ namespace UniPlaySong.Audio
                     try { process.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { /* it may have finished already */ }
                     process.StandardOutput.ReadToEndAsync();
                     process.StandardError.ReadToEndAsync();
-                    bool finished = process.WaitForExit(Constants.AnalysisTimeoutSeconds * 1000);
+                    bool finished = process.WaitForExit(TimeoutSeconds * 1000);
                     _renderer_ = null;
                     if (!finished)
                     {
                         try { process.Kill(); process.WaitForExit(2000); } catch (Exception) { }   // let go of the temp files first
-                        throw new TimeoutException($"no result after {Constants.AnalysisTimeoutSeconds} s");
+                        throw new TimeoutException($"no result after {TimeoutSeconds} s");
                     }
                     if (_cancel.IsCancellationRequested) return;
                     if (process.ExitCode != 0) throw new InvalidOperationException($"the renderer exited with {process.ExitCode}");

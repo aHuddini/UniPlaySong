@@ -19,6 +19,8 @@ namespace UniPlaySong.Services
     {
         private const string LogPrefix = "Crossfade";
         private const int PollIntervalMs = 500;
+        private const double PhraseFinePollSeconds = 3;   // this close to a phrase boundary, poll every...
+        private const int PhraseFinePollMs = 100;         // ...this often, so the crossfade starts on the boundary
 
         private readonly IMusicPlaybackService _playbackService;
         private readonly Func<UniPlaySongSettings> _settingsGetter;
@@ -132,7 +134,7 @@ namespace UniPlaySong.Services
                     if (untilFire > 0)
                     {
                         // poll finely near the boundary so the crossfade lands on it
-                        _pollTimer.Interval = TimeSpan.FromMilliseconds(untilFire < Constants.PhraseFinePollSeconds ? Constants.PhraseFinePollMs : PollIntervalMs);
+                        _pollTimer.Interval = TimeSpan.FromMilliseconds(untilFire < PhraseFinePollSeconds ? PhraseFinePollMs : PollIntervalMs);
                         return;
                     }
                 }

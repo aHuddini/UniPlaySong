@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using UniPlaySong.Common;
 
 namespace UniPlaySong.Audio
 {
@@ -12,6 +11,7 @@ namespace UniPlaySong.Audio
     // Process; any thread for the rest.
     internal static class BassKickTap
     {
+        private const double BassHz = 150;   // the bass band: below this
         private const int Hop = 480;   // song frames per energy step (10 ms at 48 kHz)
         private const int MaxQueued = 128;   // pulses: at most 10 a second, so far more than the device ever has queued
 
@@ -53,7 +53,7 @@ namespace UniPlaySong.Audio
             long start = clock.FramesSubmitted;
             // ponytail: the mixer resamples a song that isn't at its rate, reading a little ahead - a few ms off for those
             double toOutput = clock.WaveFormat.SampleRate / (double)rate;
-            double a = 1 - Math.Exp(-2 * Math.PI * Constants.HapticBassHz / rate);
+            double a = 1 - Math.Exp(-2 * Math.PI * BassHz / rate);
             int frames = samples / channels;
             for (int f = 0; f < frames; f++)
             {
@@ -64,9 +64,9 @@ namespace UniPlaySong.Audio
                 _energy += _low2 * _low2;
                 if (++_count < Hop) continue;
                 double pulse = _onsets.Feed(_energy / _count);
-                // BassOnsets answers for the hop OnsetLookaheadHops back: the pulse belongs to that hop's frame
+                // BassOnsets answers for the hop BassOnsets.LookaheadHops back: the pulse belongs to that hop's frame
                 if (pulse > 0 && _levels.Count < MaxQueued)
-                    _levels.Enqueue(new Level { Clock = clock, Frame = start + (long)((f - Constants.OnsetLookaheadHops * Hop) * toOutput), Value = pulse });
+                    _levels.Enqueue(new Level { Clock = clock, Frame = start + (long)((f - BassOnsets.LookaheadHops * Hop) * toOutput), Value = pulse });
                 _energy = 0;
                 _count = 0;
             }

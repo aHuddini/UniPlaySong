@@ -21,6 +21,10 @@ namespace UniPlaySong.Features.MusicInfoCard
     // call Show(game) from the right-click menu wiring.
     public class MusicInfoCardHandler
     {
+        // Tuning
+        private const double HeightFraction = 0.85;   // window height, of the screen's
+        private const double MaxHeight = 1000;        // ...capped so tall screens don't stretch it
+
         private static readonly ILogger Logger = global::UniPlaySong.Common.GatedLogger.Get();
 
         private readonly IPlayniteAPI _playniteApi;
@@ -92,7 +96,7 @@ namespace UniPlaySong.Features.MusicInfoCard
                     dialogContent = dialog;
                     width = 720;
                     // Taller than the old 600 so the songs and the pinned controls fit without scrolling past the stats
-                    height = Math.Min(SystemParameters.PrimaryScreenHeight * Constants.MusicInfoCardHeightFraction, Constants.MusicInfoCardMaxHeight);
+                    height = Math.Min(SystemParameters.PrimaryScreenHeight * HeightFraction, MaxHeight);
                 }
                 else
                 {

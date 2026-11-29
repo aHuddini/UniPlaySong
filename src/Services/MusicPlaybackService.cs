@@ -2341,7 +2341,7 @@ namespace UniPlaySong.Services
         private RadioUpNextQueue UpNext =>
             _radioUpNext ?? (_radioUpNext = new RadioUpNextQueue(PickForRadio, File.Exists));
 
-        // A radio pick. With "Match tempo and key" on and the previous song's tempo known, draws RadioMatchCandidates songs
+        // A radio pick. With "Match tempo and key" on and the previous song's tempo known, draws RadioMatch.Candidates songs
         // as usual and keeps the one that follows it best (RadioMatch); otherwise, and for the candidates' first, the
         // usual single random draw. Memory only (SongTempoIndex), no file reads.
         private string PickForRadio(IList<string> pool, string previous)
@@ -2350,7 +2350,7 @@ namespace UniPlaySong.Services
             if (_currentSettings?.RadioMatchTempo != true || pool == null || pool.Count <= 2
                 || !Audio.SongTempoIndex.TryGet(previous, out var before)) return first;
             var candidates = new List<string> { first };
-            for (int tries = 0; candidates.Count < Constants.RadioMatchCandidates && tries < Constants.RadioMatchCandidates * 3; tries++)
+            for (int tries = 0; candidates.Count < Audio.RadioMatch.Candidates && tries < Audio.RadioMatch.Candidates * 3; tries++)
             {
                 string c = PickRandomOther(pool, previous);
                 if (!candidates.Contains(c)) candidates.Add(c);

@@ -173,71 +173,11 @@ namespace UniPlaySong.Common
 
         #endregion
 
-        #region Radio Mode
+        #region Crossfade
 
-        // "Favour games you haven't played in a while"
-        public const int RadioRediscoverMonths = 6;   // a game last played this long ago (or never) is favoured
-        public const int RadioRediscoverWeight = 3;   // its songs come up about this many times as often
-
-        #endregion
-
-        #region Song Analysis
-
-        // Background analysis of the songs about to play (SongAnalysisQueue)
-        public const int AnalysisTimeoutSeconds = 60;      // the renderer is killed after this (a song takes ~1-3 s)
-        public const double PhraseWindowSeconds = 8;       // a crossfade may start this much earlier, to begin on a phrase
+        // Shared by CrossfadeCoordinator and PhraseBoundary (an analysed radio song starts its crossfade on a phrase)
         public const double CrossfadeMarginSeconds = 2;    // the crossfade's last safe start is this long before it must end
-        public const double PhraseFinePollSeconds = 3;     // this close to a phrase boundary, the crossfade looks every...
-        public const int PhraseFinePollMs = 100;           // ...this often, so it starts on the boundary
-        public const int SongAnalysisCacheSize = 16;       // analyses kept in memory (the playing song and those queued)
-        public const int RadioMatchCandidates = 3;          // "Match tempo and key": songs drawn, the best kept
-        public const double RadioMatchKeyWeight = 0.3;      // a clashing key counts as this much tempo distance (octaves)
-        public const double RadioMatchNeutralScore = 0.5;   // a song with no analysis scores as an average analysed one:
-                                                            // mean tempo gap 0.25 + most key pairs clash (5/6 x 0.3)
-
-        #endregion
-
-        #region Controller Rumble
-
-        // The Fullscreen controller rumble pulses on the bass hits as they are heard (BassOnsets, BassKickTap,
-        // BeatRumbleDriver). Hops are BassKickTap's ~10 ms energy steps. Tuned offline against bass onsets found from
-        // whole songs: precision ~0.97, recall ~0.89 across 8 library songs, against ~0.65 / ~0.10 for the beat grid.
-        public const double HapticBassHz = 150;            // the bass band: below this
-        public const double HapticEnergyFloor = 1e-6;      // quieter than this is silence
-        public const double HapticRelease = 0.75;          // per 15 ms tick: how fast the motor eases off after a hit
-        public const double RumbleLeadSeconds = 0.02;      // apply a pulse this early: the motor takes a moment to spin up
-        public const double RumblePulseFloor = 0.3;        // the lightest pulse a hit gives
-        public const int OnsetLookaheadHops = 3;           // a hit must be the biggest rise this far after it...
-        public const int OnsetLookbackHops = 6;            // ...and this far before it
-        public const int OnsetHistoryHops = 150;           // and clearly above the rises of the last 1.5 s:
-        public const double OnsetSpread = 1.5;             // their mean + this many standard deviations
-        public const double OnsetMinRiseDb = 2;            // and at least this big
-        public const int OnsetMinGapHops = 10;             // hits closer than 100 ms are one hit
-        public const int OnsetPeakHops = 1000;             // the song's loud bass fades over ~10 s, for...
-        public const double OnsetQuietRatio = 1e-3;        // ...a quiet passage: 30 dB below it, no hits
-        public const int OnsetStrongCount = 32;            // a hit's pulse is sized against the last this many hits':
-        public const double OnsetStrongPercentile = 0.8;   // this percentile is a full pulse
-
-        #endregion
-
-        #region Music Info Card
-
-        // The Fullscreen card as a player (Features/MusicInfoCard/Player)
-        public const double MusicInfoCardSeekStepSeconds = 10.0; // LT/RT seek step
-        public const int MusicInfoCardSeekRepeatMs = 180;        // LT/RT held: one more step this often
-        public const double MusicInfoCardHeightFraction = 0.85;  // window height, of the screen's
-        public const double MusicInfoCardMaxHeight = 1000;       // ...capped so tall screens don't stretch it
-        public const int MusicInfoCardPositionRefreshMs = 250;   // ring, line and toggles refresh while open
-        public const int MusicInfoCardLoaderGraceMs = 200;       // "Reading metadata" shows only if reading takes longer
-        public const int MusicInfoCardDirectionDebounceMs = 150; // a D-pad press arrives twice: controller event + arrow key
-        public const double MusicInfoCardStickDeadzone = 0.25;   // right-stick tilt before it scrolls
-        public const double MusicInfoCardStickPixelsPerSecond = 1400; // scroll speed at full tilt
-        public const int MusicInfoCardScrubSeekMs = 150;         // mouse drag on the ring: the audio follows this often
-        public const int MusicInfoCardScrubSettleMs = 800;       // after letting go, the knob holds while the audio catches up
-        public const int MusicInfoCardOpenMs = 200;              // opening: the card fades in
-        public const int MusicInfoCardPageFadeOutMs = 120;       // LB/RB: the current page fades out...
-        public const int MusicInfoCardPageFadeInMs = 160;        // ...then the new one fades in
-        public const int MusicInfoCardCloseMs = 140;             // closing: the card fades out, then the window closes
+        public const double PhraseWindowSeconds = 8;       // a crossfade may start this much earlier, to begin on a phrase
 
         #endregion
     }

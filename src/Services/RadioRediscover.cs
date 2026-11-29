@@ -1,16 +1,19 @@
 using System;
-using UniPlaySong.Common;
 
 namespace UniPlaySong.Services
 {
     // "Favour games you haven't played in a while" (RadioRediscoverGames): which games count, and the line the cards
-    // show for one. A favoured game's songs are listed RadioRediscoverWeight times in the radio pool (SongPoolProvider),
+    // show for one. A favoured game's songs are listed Weight times in the radio pool (SongPoolProvider),
     // so they come up that much more often; every other game stays in the pool.
     internal static class RadioRediscover
     {
-        // Never played (no last activity), or last played RadioRediscoverMonths or more ago
+        // Tuning: "Favour games you haven't played in a while"
+        private const int Months = 6;   // a game last played this long ago (or never) is favoured
+        public const int Weight = 3;    // its songs come up about this many times as often (read by SongPoolProvider)
+
+        // Never played (no last activity), or last played Months or more ago
         public static bool IsFavoured(DateTime? lastActivity, DateTime now)
-            => lastActivity == null || lastActivity.Value <= now.AddMonths(-Constants.RadioRediscoverMonths);
+            => lastActivity == null || lastActivity.Value <= now.AddMonths(-Months);
 
         // The hover card: "From Okami · not played in 2 years" / "From Okami · never played"
         public static string Line(string gameName, DateTime? lastActivity, DateTime now)

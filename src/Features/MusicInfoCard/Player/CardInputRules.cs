@@ -1,6 +1,5 @@
 using System;
 using Playnite.SDK.Events;
-using UniPlaySong.Common;
 
 namespace UniPlaySong.Features.MusicInfoCard.Player
 {
@@ -35,6 +34,7 @@ namespace UniPlaySong.Features.MusicInfoCard.Player
     // on the Player page - elsewhere it scrolls.
     internal sealed class CardInputRules
     {
+        private const double SeekStepSeconds = 10.0;   // LT/RT seek step
         private static readonly int ControlCount = Enum.GetValues(typeof(CardControl)).Length;
         private readonly int _songCount;
 
@@ -81,9 +81,9 @@ namespace UniPlaySong.Features.MusicInfoCard.Player
                 case ControllerInput.LeftStickRight:
                     return MoveControl(1);
                 case ControllerInput.TriggerLeft:
-                    return CardCommand.SeekBy(-Constants.MusicInfoCardSeekStepSeconds);
+                    return CardCommand.SeekBy(-SeekStepSeconds);
                 case ControllerInput.TriggerRight:
-                    return CardCommand.SeekBy(Constants.MusicInfoCardSeekStepSeconds);
+                    return CardCommand.SeekBy(SeekStepSeconds);
                 case ControllerInput.A:
                     if (Live == CardCursor.Controls) return CardCommand.PressControl(Control);
                     return _songCount == 0 ? CardCommand.None : CardCommand.Play(SongIndex);
