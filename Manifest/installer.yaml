@@ -12,7 +12,7 @@ Packages:
       - '[New] Desktop hover card: Radio Mode and Spotify buttons added. One click on Spotify plays it as your radio.'
       - '[New] Desktop hover card: click the speaker icon to mute or unmute, Spotify included.'
       - '[New] Fullscreen Music Info Card upgraded to a player: play any of the game''s songs, skip, seek, Calm Down and Live Effects, plus a Details page with listening stats.'
-      - '[New] Fullscreen Music Info Card: keyboard and mouse controls, and with Radio Mode on a picked song plays until you close the card.'
+      - '[New] Fullscreen Music Info Card: keyboard and mouse controls. With Radio Mode on, a song you pick plays until you close the card, then Radio Mode resumes.'
       - '[New] Fullscreen Music Info Card: shows when you last played the game.'
       - '[Fix] Corrected a loading bug in the download manager.'
       - '[Fix] Fullscreen download dialog: pressing Back while a list is still loading no longer shows an "Invalid selection" message.'
@@ -21,10 +21,12 @@ Packages:
       - '[Fix] Desktop Hover Card: Spotify radio: "Open Spotify automatically" now opens and starts Spotify whenever you switch to it, and Play opens it if it was closed.'
       - '[Fix] Mute now stays muted through pauses, fades and song changes.'
       - '[Fix] Spotify radio now follows "Where music plays": it stays paused where music is off.'
+      - '[Fix] Visualizer no longer freezes after turning Spotify radio off.'
       - '[Improved] Default Music and Radio Mode Custom Folders Playlists: add as many folders as you like instead of one folder, shown in a list. Radio Mode settings reordered, with their own game and status pickers independent from Default Music.'
       - '[Improved] Recently played list in themes: song pictures now show after a restart, including songs from your own folders.'
       - '[Improved] Radio Mode: smoother song changes on large libraries.'
       - '[Improved] Radio Mode: crossfades now start where the music changes phrase, using songs analysed in the background.'
+      - '[Improved] Fullscreen Music Info Card: light fades when it opens, closes and changes page.'
   - Version: 1.9.5
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-11-22

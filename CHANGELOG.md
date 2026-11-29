@@ -45,6 +45,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Fixed the top-panel controls and hover card vanishing while Spotify is the radio but not up: Now Playing reads "Spotify isn't open", and an emptied panel closes the card only after 2 s
 - Fixed UPS mute coming undone on the next fade, resume or song: it zeroed the player's live volume; mute is now a factor in every volume UPS sets (`MusicPlaybackService.IsMuted`)
 - Fixed play/pause and seeking reaching a paused Spotify while Spotify Radio yields to a game track; `ActiveMediaService` now resolves the source with the yield
+- Fixed the visualizer freezing after Spotify radio was turned off: tearing down Spotify's source cleared it; it now returns to the game song's (`VisualizationDataProvider.Music`, `Release`)
 
 ## [1.9.5] - 2026-11-22
 
