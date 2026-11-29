@@ -45,6 +45,18 @@ namespace UniPlaySong.Tests.Audio
             Assert.IsNull(SongAnalysis.Read(Path.Combine(_dir, "missing.vab"), 100, 200));
         }
 
+        // A damaged file (a count far past its chunk) reads as no analysis, never an exception
+        [Test]
+        public void Read_ACountPastTheChunk_IsNull()
+        {
+            string path = WriteSample();
+            var bytes = File.ReadAllBytes(path);
+            int beat = System.Text.Encoding.ASCII.GetString(bytes).IndexOf("BEAT");
+            BitConverter.GetBytes(0xFFFFFFF0u).CopyTo(bytes, beat + 8 + 8 + 8 + 4);   // tag, length, bpm, period, phase -> count
+            File.WriteAllBytes(path, bytes);
+            Assert.IsNull(SongAnalysis.Read(path, 100, 200));
+        }
+
         // The UI thread asks the cache only: a miss is "not known yet", never a disk read
         [Test]
         public void TryGetCached_MissIsFalse_WithoutReadingTheDisk()

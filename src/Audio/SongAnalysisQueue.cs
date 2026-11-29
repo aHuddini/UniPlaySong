@@ -8,16 +8,22 @@ using UniPlaySong.Common;
 
 namespace UniPlaySong.Audio
 {
-    // Which song the background analysis takes next: the one playing, then radio's next; skipping ones that don't need
-    // it (already analysed, not a file, an emulated format) and ones that failed this session. Pure.
+    // Which song the background analysis takes next: the one playing, then radio's Up Next queue in order (each queued
+    // song is matched to the one before it, so all of them need a tempo); skipping ones that don't need it (already
+    // analysed, not a file, an emulated format) and ones that failed this session. Pure.
     internal static class SongAnalysisPlan
     {
-        public static string Next(string playing, string upNextHead, Func<string, bool> needsAnalysis, ISet<string> failed)
+        public static string Next(string playing, IReadOnlyList<string> upNext, Func<string, bool> needsAnalysis, ISet<string> failed)
         {
-            foreach (var song in new[] { playing, upNextHead })
-                if (!string.IsNullOrEmpty(song) && !failed.Contains(song) && needsAnalysis(song)) return song;
+            if (Wanted(playing, needsAnalysis, failed)) return playing;
+            if (upNext != null)
+                foreach (var song in upNext)
+                    if (Wanted(song, needsAnalysis, failed)) return song;
             return null;
         }
+
+        private static bool Wanted(string song, Func<string, bool> needsAnalysis, ISet<string> failed)
+            => !string.IsNullOrEmpty(song) && !failed.Contains(song) && needsAnalysis(song);
     }
 
     // Analyses the songs about to play in the background, into the visualizer's own files (VisualAnalysis\*.vab), so the
@@ -34,23 +40,40 @@ namespace UniPlaySong.Audio
         private readonly object _lock = new object();
         private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // worker only
         private readonly CancellationTokenSource _cancel = new CancellationTokenSource();
-        private string _playing, _upNext;
+        private string _playing;
+        private IReadOnlyList<string> _upNext = new string[0];
         private bool _running, _disposed, _rendererMissingLogged;
+        private volatile Process _renderer_;   // the renderer run in flight, for Dispose to stop
 
         public SongAnalysisQueue(string rendererPath, string otherMusicFolder, FileLogger log)
         {
             _renderer = rendererPath;
             _otherMusicFolder = otherMusicFolder;
             _log = log;
+            Task.Run(() => SweepLeftovers());
+        }
+
+        // Decodes left by an earlier session that ended mid-job (Playnite closed while a song was being analysed)
+        private static void SweepLeftovers()
+        {
+            try
+            {
+                string dir = Path.Combine(Path.GetTempPath(), Constants.ExtensionFolderName);
+                if (!Directory.Exists(dir)) return;
+                string mine = $"vis_{Process.GetCurrentProcess().Id}_";
+                foreach (var file in Directory.EnumerateFiles(dir, "vis_*_bg_*"))
+                    if (!Path.GetFileName(file).StartsWith(mine, StringComparison.Ordinal)) TryDelete(file);
+            }
+            catch (Exception) { }
         }
 
         // Cheap and safe on the UI thread: records what matters now and wakes the worker if it is idle
-        public void Want(string playing, string upNextHead)
+        public void Want(string playing, IReadOnlyList<string> upNext)
         {
             lock (_lock)
             {
                 _playing = playing;
-                _upNext = upNextHead;
+                _upNext = upNext ?? new string[0];
                 if (_running || _disposed) return;
                 _running = true;
             }
@@ -63,7 +86,8 @@ namespace UniPlaySong.Audio
             {
                 while (true)
                 {
-                    string playing, upNext;
+                    string playing;
+                    IReadOnlyList<string> upNext;
                     lock (_lock)
                     {
                         if (_disposed) { _running = false; return; }
@@ -90,16 +114,38 @@ namespace UniPlaySong.Audio
             }
         }
 
-        // Worker thread (file IO). An already-current analysis is read into the cache instead.
+        // Worker thread (file IO). An already-current analysis is read into the cache instead. A song whose file can't be
+        // examined (a bad path, gone meanwhile) counts as failed, so it can't stall the rest of the queue.
         private bool NeedsAnalysis(string song)
         {
-            if (!VisualizerSongAnalysis.Analysable(song)) return false;
-            var info = new FileInfo(song);
-            if (!info.Exists) return false;
-            string vab = VisualizerSongAnalysis.AnalysisPath(song, _otherMusicFolder);
-            if (!VisualizerSongAnalysis.IsCurrent(vab, info.Length, info.LastWriteTimeUtc.ToFileTimeUtc())) return true;
-            if (!SongAnalysisCache.TryGetCached(song, out _)) SongAnalysisCache.Load(song);
-            return false;
+            try
+            {
+                if (!VisualizerSongAnalysis.Analysable(song)) return false;
+                var info = new FileInfo(song);
+                if (!info.Exists) return false;
+                if (!IsCurrent(song, info)) return true;
+                if (!SongAnalysisCache.TryGetCached(song, out _)) SongAnalysisCache.Load(song);
+                return false;
+            }
+            catch (Exception)
+            {
+                _failed.Add(song);
+                return false;
+            }
+        }
+
+        private bool IsCurrent(string song, FileInfo info) =>
+            VisualizerSongAnalysis.IsCurrent(VisualizerSongAnalysis.AnalysisPath(song, _otherMusicFolder), info.Length, info.LastWriteTimeUtc.ToFileTimeUtc());
+
+        // Still the song playing or one in Up Next? (Scrolling the library moves on before a job gets to it.)
+        private bool StillWanted(string song)
+        {
+            lock (_lock)
+            {
+                if (string.Equals(song, _playing, StringComparison.OrdinalIgnoreCase)) return true;
+                foreach (var queued in _upNext) if (string.Equals(song, queued, StringComparison.OrdinalIgnoreCase)) return true;
+                return false;
+            }
         }
 
         private void Analyse(string song)
@@ -110,14 +156,17 @@ namespace UniPlaySong.Audio
                 _failed.Add(song);
                 return;
             }
-            var info = new FileInfo(song);
-            long bytes = info.Length, time = info.LastWriteTimeUtc.ToFileTimeUtc();
             string pcm = null, json = null;
             var watch = Stopwatch.StartNew();
             try
             {
+                var info = new FileInfo(song);
+                long bytes = info.Length, time = info.LastWriteTimeUtc.ToFileTimeUtc();
                 pcm = VisualizerSongAnalysis.DecodeToFile(song, "bg_" + Guid.NewGuid().ToString("N").Substring(0, 8), _cancel.Token);
                 json = pcm + ".json";
+                // The visualizer may have analysed it meanwhile; or the library moved on to other songs
+                if (IsCurrent(song, info)) { SongAnalysisCache.Load(song); return; }
+                if (!StillWanted(song)) return;
                 var start = new ProcessStartInfo(_renderer, $"--analyze \"{pcm}\" \"{json}\"")
                 {
                     UseShellExecute = false,
@@ -127,14 +176,18 @@ namespace UniPlaySong.Audio
                 };
                 using (var process = Process.Start(start))
                 {
+                    _renderer_ = process;
                     try { process.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception) { /* it may have finished already */ }
                     process.StandardOutput.ReadToEndAsync();
                     process.StandardError.ReadToEndAsync();
-                    if (!process.WaitForExit(Constants.AnalysisTimeoutSeconds * 1000))
+                    bool finished = process.WaitForExit(Constants.AnalysisTimeoutSeconds * 1000);
+                    _renderer_ = null;
+                    if (!finished)
                     {
-                        try { process.Kill(); } catch (Exception) { }
+                        try { process.Kill(); process.WaitForExit(2000); } catch (Exception) { }   // let go of the temp files first
                         throw new TimeoutException($"no result after {Constants.AnalysisTimeoutSeconds} s");
                     }
+                    if (_cancel.IsCancellationRequested) return;
                     if (process.ExitCode != 0) throw new InvalidOperationException($"the renderer exited with {process.ExitCode}");
                 }
 
@@ -146,7 +199,11 @@ namespace UniPlaySong.Audio
                 }
                 var analysis = SongAnalysisJson.Parse(File.ReadAllText(json));
                 if (!VabWriter.Write(VisualizerSongAnalysis.AnalysisPath(song, _otherMusicFolder), analysis, bytes, time))
+                {
+                    // the visualizer writing the same song's file at the same moment: its file is as good as ours
+                    if (IsCurrent(song, new FileInfo(song))) { SongAnalysisCache.Load(song); return; }
                     throw new IOException("the analysis file couldn't be written");
+                }
                 SongAnalysisCache.Load(song);
                 _log?.Debug($"[Analysis] {Path.GetFileName(song)}: analysed in {watch.ElapsedMilliseconds} ms");
             }
@@ -173,6 +230,7 @@ namespace UniPlaySong.Audio
         {
             lock (_lock) _disposed = true;
             _cancel.Cancel();
+            try { _renderer_?.Kill(); } catch (Exception) { /* finished meanwhile */ }
         }
     }
 }

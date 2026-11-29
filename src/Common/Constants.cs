@@ -189,7 +189,8 @@ namespace UniPlaySong.Common
         public const double CrossfadeMarginSeconds = 2;    // the crossfade's last safe start is this long before it must end
         public const int RadioMatchCandidates = 3;          // "Match tempo and key": songs drawn, the best kept
         public const double RadioMatchKeyWeight = 0.3;      // a clashing key counts as this much tempo distance (octaves)
-        public const double RadioMatchNeutralScore = 0.25;  // a song with no analysis scores this (half the largest tempo gap)
+        public const double RadioMatchNeutralScore = 0.5;   // a song with no analysis scores as an average analysed one:
+                                                            // mean tempo gap 0.25 + most key pairs clash (5/6 x 0.3)
 
         #endregion
 

@@ -155,6 +155,20 @@ namespace UniPlaySong.Audio
             string dir = Path.Combine(Path.GetTempPath(), Constants.ExtensionFolderName);
             Directory.CreateDirectory(dir);
             string pcm = Path.Combine(dir, $"vis_{Process.GetCurrentProcess().Id}_{tag}.f32");
+            try
+            {
+                DecodeInto(path, pcm, token);
+            }
+            catch
+            {
+                TryDelete(pcm);   // a failed or cancelled decode leaves no partial file
+                throw;
+            }
+            return pcm;
+        }
+
+        private static void DecodeInto(string path, string pcm, CancellationToken token)
+        {
             using (var reader = NAudioMusicPlayer.CreateAudioReader(path))
             using (var output = new FileStream(pcm, FileMode.Create, FileAccess.Write, FileShare.Read))
             {
@@ -179,7 +193,6 @@ namespace UniPlaySong.Audio
                     output.Write(bytes, 0, read * sizeof(float));
                 }
             }
-            return pcm;
         }
 
         private static void TryDelete(string path)

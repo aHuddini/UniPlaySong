@@ -32,7 +32,7 @@ namespace UniPlaySong.Services
         // the usual point. Asked once per song; null when no analysis is known (PhraseBoundary, SongAnalysisCache).
         private readonly Func<string, double, double, double?> _firePoint;
         private double? _songFirePoint;
-        private bool _firePointAsked;
+        private bool _firePointSettled;   // found, or too late in the song for one to matter
 
         public CrossfadeCoordinator(
             IMusicPlaybackService playbackService,
@@ -65,7 +65,7 @@ namespace UniPlaySong.Services
             _nextSongPicker = nextSongPicker;
             _hasFired = false;
             _songFirePoint = null;
-            _firePointAsked = false;
+            _firePointSettled = false;
 
             _pollTimer = new DispatcherTimer
             {
@@ -117,11 +117,14 @@ namespace UniPlaySong.Services
                 double remainingSeconds = (totalTime.Value - currentTime.Value).TotalSeconds;
 
                 // An analysed song starts the crossfade on a phrase boundary a little before the usual point
-                if (!_firePointAsked)
+                // Asked on every poll until found: the background analysis may finish a few seconds into the song
+                if (!_firePointSettled)
                 {
-                    _firePointAsked = true;
                     _songFirePoint = _firePoint?.Invoke(_playbackService.CurrentSongPath, totalTime.Value.TotalSeconds, crossfadeDuration);
-                    if (_songFirePoint != null) _fileLogger?.Debug($"[{LogPrefix}] Phrase boundary at {_songFirePoint:0.00}s (usual point {totalTime.Value.TotalSeconds - crossfadeDuration - 2.0:0.00}s)");
+                    if (_songFirePoint != null)
+                        _fileLogger?.Debug($"[{LogPrefix}] Phrase boundary at {_songFirePoint:0.00}s (usual point {totalTime.Value.TotalSeconds - crossfadeDuration - Constants.CrossfadeMarginSeconds:0.00}s)");
+                    _firePointSettled = _songFirePoint != null
+                        || remainingSeconds <= crossfadeDuration + Constants.CrossfadeMarginSeconds + Constants.PhraseWindowSeconds;
                 }
                 if (_songFirePoint != null)
                 {

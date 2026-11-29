@@ -89,10 +89,14 @@ namespace UniPlaySong.Audio
                     if (!Directory.Exists(analyses)) continue;
                     foreach (var vab in Directory.EnumerateFiles(analyses, "*.vab"))
                     {
-                        string song = Path.Combine(gameDir, Path.GetFileNameWithoutExtension(vab));
-                        var info = new FileInfo(song);
-                        if (!info.Exists) continue;
-                        Put(song, SongAnalysis.Read(vab, info.Length, info.LastWriteTimeUtc.ToFileTimeUtc()));
+                        try   // one bad file skips that song, not the rest of the library
+                        {
+                            string song = Path.Combine(gameDir, Path.GetFileNameWithoutExtension(vab));
+                            var info = new FileInfo(song);
+                            if (!info.Exists) continue;
+                            Put(song, SongAnalysis.Read(vab, info.Length, info.LastWriteTimeUtc.ToFileTimeUtc()));
+                        }
+                        catch (Exception) { }
                     }
                 }
             }

@@ -76,7 +76,7 @@ namespace UniPlaySong.Audio
         {
             var bytes = Build(a, sourceBytes, sourceTime);
             if (bytes == null) return false;
-            string tmp = path + ".tmp";
+            string tmp = path + ".bg.tmp";   // not the visualizer's "<file>.tmp": both may write the same song at once
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));

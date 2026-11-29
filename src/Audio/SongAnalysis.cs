@@ -43,21 +43,25 @@ namespace UniPlaySong.Audio
                         {
                             case "BEAT":
                                 a.Bpm = r.ReadDouble(); r.ReadDouble(); a.BarPhase = ((r.ReadInt32() % 4) + 4) % 4;
-                                a.Beats = Doubles(r, (int)r.ReadUInt32());
+                                uint beatCount = r.ReadUInt32();
+                                if (beatCount > (end - s.Position) / 16) return null;   // times + strengths must fit
+                                a.Beats = Doubles(r, (int)beatCount);
                                 beats = true;
                                 break;
                             case "LAYR":
                                 r.ReadDouble();
-                                int pad = (int)r.ReadUInt32(); s.Position += 3L * pad * 4;        // pad, melF, melS
-                                int harm = (int)r.ReadUInt32(); s.Position += 2L * harm * 4;      // harm, clarity
-                                int sections = (int)r.ReadUInt32();
-                                var starts = new List<double>(sections);
-                                for (int i = 0; i < sections; i++) { starts.Add(r.ReadDouble()); r.ReadDouble(); r.ReadInt32(); }
+                                long pad = r.ReadUInt32(); s.Position += 3L * pad * 4;        // pad, melF, melS
+                                long harm = r.ReadUInt32(); s.Position += 2L * harm * 4;      // harm, clarity
+                                long sections = r.ReadUInt32();
+                                if (s.Position > end || sections > (end - s.Position) / 20) return null;
+                                var starts = new List<double>((int)sections);
+                                for (long i = 0; i < sections; i++) { starts.Add(r.ReadDouble()); r.ReadDouble(); r.ReadInt32(); }
                                 starts.Sort();
                                 a.PhraseStarts = starts.ToArray();
                                 break;
                             case "CHRD":
-                                int chords = (int)r.ReadUInt32(); s.Position += chords + 3L * chords * 4;   // chord, chordAng/mode/away
+                                long chords = r.ReadUInt32(); s.Position += chords + 3L * chords * 4;   // chord, chordAng/mode/away
+                                if (s.Position + 8 > end) return null;
                                 a.KeyRoot = ((r.ReadInt32() % 12) + 12) % 12;
                                 a.KeyMinor = r.ReadInt32() != 0;
                                 break;
@@ -70,6 +74,7 @@ namespace UniPlaySong.Audio
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             catch (ArgumentException) { }   // a malformed count
+            catch (OverflowException) { }
             return null;
         }
 

@@ -3276,7 +3276,7 @@ namespace UniPlaySong
         private void WantSongAnalysis(string playing = null)
         {
             var upNext = _playbackService?.RadioUpNext;
-            _songAnalysis?.Want(playing ?? _playbackService?.CurrentSongPath, upNext != null && upNext.Count > 0 ? upNext[0] : null);
+            _songAnalysis?.Want(playing ?? _playbackService?.CurrentSongPath, upNext?.ToList());   // a copy: the queue changes under us
         }
 
         private Game ResolveOwningGameFromPath(string songFilePath)

@@ -41,9 +41,18 @@ namespace UniPlaySong.Tests.Audio
         [Test]
         public void Best_UnknownCandidate_IsNeutral()
         {
-            // the unknown one scores the analysed candidates' average: better than 90, worse than 121
+            // the unknown one scores as an average analysed song: it loses to a close in-key one, beats a far clashing one
             Assert.AreEqual(2, RadioMatch.Best(T(120), new[] { T(90), null, T(121) }));
-            Assert.AreEqual(1, RadioMatch.Best(T(120), new TempoKey?[] { T(90), null }));
+            Assert.AreEqual(1, RadioMatch.Best(T(120), new TempoKey?[] { T(85, 6), null }));
+        }
+
+        // Neutral means an average analysed song: an in-key song a third of an octave off beats an unknown one, an
+        // off-key one at that tempo doesn't (an unknown song would otherwise win most mixed draws)
+        [Test]
+        public void Best_UnknownScoresLikeAnAverageAnalysedSong()
+        {
+            Assert.AreEqual(1, RadioMatch.Best(T(120), new[] { null, T(148) }));
+            Assert.AreEqual(0, RadioMatch.Best(T(120), new[] { null, T(148, 6) }));
         }
     }
 }

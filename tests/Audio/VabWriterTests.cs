@@ -107,6 +107,21 @@ namespace UniPlaySong.Tests.Audio
             finally { try { Directory.Delete(dir, true); } catch { } }
         }
 
+        // The visualizer writes the same song's file through "<file>.tmp" at the same moment; ours must not collide
+        [Test]
+        public void Write_SucceedsWhileTheVisualizersTempFileIsInUse()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "ups_vab_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "song.mp3.vab");
+            try
+            {
+                using (new FileStream(path + ".tmp", FileMode.Create, FileAccess.Write, FileShare.None))
+                    Assert.IsTrue(VabWriter.Write(path, Sample(), 100, 200));
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        }
+
         [Test]
         public void Parse_ReadsTheRenderersJson()
         {

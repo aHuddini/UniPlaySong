@@ -64,7 +64,8 @@ namespace UniPlaySong.Audio
                 double audible = p.SongSeconds;
                 var clock = p.Clock;
                 if (clock != null) audible -= (clock.FramesSubmitted - clock.FramesPlayed) / (double)clock.WaveFormat.SampleRate;
-                _motor = audible >= 0 && beats.Due(audible)
+                // a quiet passage (intro, breakdown, fade-out) stays still even where the beat grid runs through it
+                _motor = audible >= 0 && beats.Due(audible) && _lastHeard >= Constants.HapticGate
                     ? Math.Max(_lastHeard, Constants.RumbleBeatFloor)
                     : _motor * Constants.HapticRelease;
             }
