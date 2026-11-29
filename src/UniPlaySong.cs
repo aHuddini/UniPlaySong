@@ -845,7 +845,9 @@ namespace UniPlaySong
             if (IsFullscreen && _beatRumble == null)
                 _beatRumble = new Audio.BeatRumbleDriver(() => _settingsService?.Current ?? _settings,
                     // Fullscreen's window isn't Application.MainWindow: any of Playnite's windows being active counts
-                    () => Application.Current?.Windows.OfType<Window>().Any(w => w.IsActive) == true, _fileLogger);
+                    () => Application.Current?.Windows.OfType<Window>().Any(w => w.IsActive) == true,
+                    // only the selected game's own music rumbles
+                    () => _fileService?.GetGameMusicDirectory(SelectedGames?.FirstOrDefault()), _fileLogger);
             _spotifyControlService?.Recompute();
             _spotifyAutoLauncher = new Services.Spotify.SpotifyAutoLauncher(_api, _fileLogger, () => _settings, () => _spotifyClient,
                 () => _spotifyControlService, () => IsFullscreen, () => _mainWindowHandle);
