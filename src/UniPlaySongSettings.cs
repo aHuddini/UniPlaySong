@@ -1930,19 +1930,21 @@ namespace UniPlaySong
             set { playOnlyOnGameSelect = value; OnPropertyChanged(); }
         }
 
-        // Which pool Radio Mode draws from when RadioModeEnabled is true.
+        // General -> Listening Behavior: of three random picks, Radio plays the one nearest the last song in tempo and key
         public bool RadioMatchTempo
         {
             get => radioMatchTempo;
             set { radioMatchTempo = value; OnPropertyChanged(); }
         }
 
+        // General -> Listening Behavior: Radio lists games unplayed for six months, or never, more often in its pool
         public bool RadioRediscoverGames
         {
             get => radioRediscoverGames;
             set { radioRediscoverGames = value; OnPropertyChanged(); }
         }
 
+        // Which pool Radio Mode draws from when RadioModeEnabled is true.
         public RadioMusicSource RadioMusicSource
         {
             get => radioMusicSource;

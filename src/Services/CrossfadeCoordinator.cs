@@ -132,12 +132,12 @@ namespace UniPlaySong.Services
                     if (untilFire > 0)
                     {
                         // poll finely near the boundary so the crossfade lands on it
-                        _pollTimer.Interval = TimeSpan.FromMilliseconds(untilFire < 3 ? 100 : PollIntervalMs);
+                        _pollTimer.Interval = TimeSpan.FromMilliseconds(untilFire < Constants.PhraseFinePollSeconds ? Constants.PhraseFinePollMs : PollIntervalMs);
                         return;
                     }
                 }
-                // Need at least 2s of post-crossfade buffer to be safe (per spec).
-                else if (remainingSeconds > crossfadeDuration + 2.0)
+                // Need CrossfadeMarginSeconds of post-crossfade buffer to be safe (per spec).
+                else if (remainingSeconds > crossfadeDuration + Constants.CrossfadeMarginSeconds)
                 {
                     // Not yet — keep polling.
                     return;

@@ -123,7 +123,7 @@ namespace UniPlaySong.Audio
                 if (!VisualizerSongAnalysis.Analysable(song)) return false;
                 var info = new FileInfo(song);
                 if (!info.Exists) return false;
-                if (!IsCurrent(song, info)) return true;
+                if (!IsCurrent(song, info)) { SongAnalysisCache.Forget(song); return true; }   // a changed song's old analysis no longer fits
                 if (!SongAnalysisCache.TryGetCached(song, out _)) SongAnalysisCache.Load(song);
                 return false;
             }
@@ -156,13 +156,20 @@ namespace UniPlaySong.Audio
                 _failed.Add(song);
                 return;
             }
-            string pcm = null, json = null;
+            string copy = null, pcm = null, json = null;
             var watch = Stopwatch.StartNew();
             try
             {
                 var info = new FileInfo(song);
                 long bytes = info.Length, time = info.LastWriteTimeUtc.ToFileTimeUtc();
-                pcm = VisualizerSongAnalysis.DecodeToFile(song, "bg_" + Guid.NewGuid().ToString("N").Substring(0, 8), _cancel.Token);
+                // Decoded from a copy, taken through a handle that lets others move or delete the song meanwhile: a
+                // normalize, trim or delete of an Up Next song never fails with "in use" (the checks after catch a change)
+                string tag = "bg_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                copy = Path.Combine(Path.GetTempPath(), Constants.ExtensionFolderName, $"vis_{Process.GetCurrentProcess().Id}_{tag}_src{Path.GetExtension(song)}");
+                Directory.CreateDirectory(Path.GetDirectoryName(copy));
+                using (var source = OpenShared(song))
+                using (var target = File.Create(copy)) source.CopyTo(target);
+                pcm = VisualizerSongAnalysis.DecodeToFile(copy, tag, _cancel.Token);
                 json = pcm + ".json";
                 // The visualizer may have analysed it meanwhile; or the library moved on to other songs
                 if (IsCurrent(song, info)) { SongAnalysisCache.Load(song); return; }
@@ -215,10 +222,15 @@ namespace UniPlaySong.Audio
             }
             finally
             {
+                TryDelete(copy);
                 TryDelete(pcm);
                 TryDelete(json);
             }
         }
+
+        // Read-only, and moving or deleting the file stays possible while it is open
+        internal static FileStream OpenShared(string path) =>
+            new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
         private static void TryDelete(string path)
         {

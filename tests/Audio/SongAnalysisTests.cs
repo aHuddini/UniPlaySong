@@ -64,5 +64,40 @@ namespace UniPlaySong.Tests.Audio
             Assert.IsFalse(SongAnalysisCache.TryGetCached(Path.Combine(_dir, "never-analysed.mp3"), out var a));
             Assert.IsNull(a);
         }
+
+        // A song rewritten since its analysis (normalized, trimmed, replaced): its old beats and tempo are dropped, not
+        // kept until a re-analysis succeeds - one that fails would leave them wrong for the session
+        [Test]
+        public void Load_ASongChangedSinceItsAnalysis_ForgetsTheOldOne()
+        {
+            string song = Path.Combine(_dir, "song.mp3");
+            File.WriteAllBytes(song, new byte[100]);
+            SongAnalysisCache.OtherMusicFolder = _dir;
+            var info = new FileInfo(song);
+            string vab = VisualizerSongAnalysis.AnalysisPath(song, _dir);
+            Directory.CreateDirectory(Path.GetDirectoryName(vab));
+            File.WriteAllBytes(vab, VabWriter.Build(VabWriterTests.Sample(), info.Length, info.LastWriteTimeUtc.ToFileTimeUtc()));
+            Assert.IsNotNull(SongAnalysisCache.Load(song));
+
+            File.WriteAllBytes(song, new byte[150]);   // rewritten: the analysis no longer fits
+            Assert.IsNull(SongAnalysisCache.Load(song));
+            Assert.IsFalse(SongAnalysisCache.TryGetCached(song, out _));
+            Assert.IsFalse(SongTempoIndex.TryGet(song, out _));
+        }
+
+        // The background analysis reads a song through a handle that lets normalize, trim, repair or a delete move or
+        // remove it meanwhile, instead of failing with "in use"
+        [Test]
+        public void OpenShared_TheSongCanStillBeMovedAndDeleted()
+        {
+            string song = Path.Combine(_dir, "song.mp3"), moved = Path.Combine(_dir, "moved.mp3");
+            File.WriteAllBytes(song, new byte[100]);
+            using (SongAnalysisQueue.OpenShared(song))
+            {
+                File.Move(song, moved);
+                File.Delete(moved);
+            }
+            Assert.IsFalse(File.Exists(moved));
+        }
     }
 }

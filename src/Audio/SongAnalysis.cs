@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
+using UniPlaySong.Common;
 
 namespace UniPlaySong.Audio
 {
@@ -90,10 +92,9 @@ namespace UniPlaySong.Audio
     // touching the disk. Filled off the UI thread by SongAnalysisQueue (Load); read anywhere (TryGetCached).
     internal static class SongAnalysisCache
     {
-        private const int Capacity = 16;
         private static readonly object _lock = new object();
         private static readonly Dictionary<string, SongAnalysis> _byPath = new Dictionary<string, SongAnalysis>(StringComparer.OrdinalIgnoreCase);
-        private static readonly Queue<string> _order = new Queue<string>();
+        private static Queue<string> _order = new Queue<string>();
 
         // Where analyses of music outside the game folders live (VisualizerSongAnalysis.AnalysisPath). Set at start.
         public static string OtherMusicFolder { get; set; }
@@ -106,8 +107,8 @@ namespace UniPlaySong.Audio
             lock (_lock) return _byPath.TryGetValue(songPath, out analysis);
         }
 
-        // Off the UI thread: reads the song's current analysis, if any, and keeps it. Null when there is none (not kept,
-        // so an analysis written later is picked up).
+        // Off the UI thread: reads the song's current analysis, if any, and keeps it. Null when there is none: then any
+        // analysis kept from before the song changed is dropped too, and one written later is picked up.
         public static SongAnalysis Load(string songPath)
         {
             try
@@ -116,17 +117,29 @@ namespace UniPlaySong.Audio
                 if (!info.Exists) return null;
                 var a = SongAnalysis.Read(VisualizerSongAnalysis.AnalysisPath(songPath, OtherMusicFolder ?? string.Empty),
                     info.Length, info.LastWriteTimeUtc.ToFileTimeUtc());
-                if (a == null) return null;
+                if (a == null) { Forget(songPath); return null; }
                 SongTempoIndex.Put(songPath, a);
                 lock (_lock)
                 {
                     if (!_byPath.ContainsKey(songPath)) _order.Enqueue(songPath);
                     _byPath[songPath] = a;
-                    while (_order.Count > Capacity) _byPath.Remove(_order.Dequeue());
+                    while (_order.Count > Constants.SongAnalysisCacheSize) _byPath.Remove(_order.Dequeue());
                 }
                 return a;
             }
             catch (Exception) { return null; }
+        }
+
+        // The song changed since its analysis: its old beats, phrases and tempo no longer fit it
+        public static void Forget(string songPath)
+        {
+            if (string.IsNullOrEmpty(songPath)) return;
+            SongTempoIndex.Remove(songPath);
+            lock (_lock)
+            {
+                if (!_byPath.Remove(songPath)) return;
+                _order = new Queue<string>(_order.Where(p => !string.Equals(p, songPath, StringComparison.OrdinalIgnoreCase)));
+            }
         }
     }
 }

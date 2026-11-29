@@ -70,6 +70,12 @@ namespace UniPlaySong.Audio
             lock (_lock) return _bySong.TryGetValue(songPath, out tempoKey);
         }
 
+        public static void Remove(string songPath)
+        {
+            if (string.IsNullOrEmpty(songPath)) return;
+            lock (_lock) _bySong.Remove(songPath);
+        }
+
         public static void Put(string songPath, SongAnalysis a)
         {
             if (string.IsNullOrEmpty(songPath) || a == null) return;
