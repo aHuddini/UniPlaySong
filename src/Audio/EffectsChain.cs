@@ -13,6 +13,10 @@ namespace UniPlaySong.Audio
         private readonly int _channels;
         private readonly int _sampleRate;
 
+        // Each block once its speed is set (Slow) and before any effect: buffer, offset, samples, channels, rate.
+        // Controller rumble listens here, so Live Effects don't change what it feels.
+        public Action<float[], int, int, int, int> Dry;
+
         // Pre-reverb filters (one per channel for stereo)
         private BiQuadFilter _highPassL;
         private BiQuadFilter _highPassR;
@@ -375,6 +379,7 @@ namespace UniPlaySong.Audio
 
             if (samplesRead == 0)
                 return 0;
+            Dry?.Invoke(buffer, offset, samplesRead, _channels, _sampleRate);
 
             // Update filters if cutoff frequencies changed
             if (_lastHighPassCutoff != settings.HighPassCutoff ||

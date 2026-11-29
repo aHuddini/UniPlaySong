@@ -139,6 +139,26 @@
                      Foreground="{StaticResource UpsWarn}" FontWeight="SemiBold"/>
             </TextBlock>
 
+            <!-- Controller Rumble (1.9.6) -->
+            <Border Style="{StaticResource UpsSectionBar}"><TextBlock ups:TrackedCaps.Text="Controller Rumble" Style="{StaticResource UpsSectionTitle}"/></Border>
+            <CheckBox Style="{StaticResource UpsToggle}" Content="Rumble the controller with game music (Fullscreen)"
+                      IsChecked="{Binding Settings.VisualizerBeatRumble}"
+                      Margin="0,5,0,5"/>
+            <TextBlock Text="In Fullscreen, Xbox controllers rumble to the beat and bass of the selected game's music. Radio picks from other games, default music and Spotify stay still. PlayStation controllers need Steam Input or DS4Windows."
+                       Style="{StaticResource UpsHint}"
+                       TextWrapping="Wrap"
+                       Margin="32,0,0,5"/>
+            <StackPanel Orientation="Horizontal" Margin="32,4,0,4" IsEnabled="{Binding Settings.VisualizerBeatRumble}">
+                <TextBlock Text="Strength" Style="{StaticResource UpsLabel}" Width="108"/>
+                <Slider Minimum="10" Maximum="100" Width="200" VerticalAlignment="Center"
+                        Value="{Binding Settings.VisualizerBeatRumbleStrength}"
+                        TickFrequency="10" IsSnapToTickEnabled="True"/>
+                <TextBlock Style="{StaticResource UpsValue}" Margin="12,0,0,0"
+                           Text="{Binding Settings.VisualizerBeatRumbleStrength, StringFormat={}{0}%}"/>
+            </StackPanel>
+            <TextBlock Text="&#x26A0; Experimental: still being tuned, so how it feels may change."
+                       Style="{StaticResource UpsWarning}"/>
+
         </StackPanel>
     </ScrollViewer>
 </UserControl>

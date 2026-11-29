@@ -196,22 +196,24 @@ namespace UniPlaySong.Common
 
         #region Controller Rumble
 
-        // The Fullscreen controller rumble follows the bass as it is heard (BassHaptics, BassKickTap, BeatRumbleDriver)
+        // The Fullscreen controller rumble pulses on the bass hits as they are heard (BassOnsets, BassKickTap,
+        // BeatRumbleDriver). Hops are BassKickTap's ~10 ms energy steps. Tuned offline against bass onsets found from
+        // whole songs: precision ~0.97, recall ~0.89 across 8 library songs, against ~0.65 / ~0.10 for the beat grid.
         public const double HapticBassHz = 150;            // the bass band: below this
-        public const double HapticHitMargin = 1.15;        // a hit: bass above its recent average by more than this
-        public const double HapticHitGain = 2.5;           // how hard a hit of a given size jolts (before the 0-1 cap)
-        public const double HapticHitWeight = 0.85;        // hit vs. plain level in the mix (the rest is the level)
-        public const double HapticAverageSeconds = 0.35;   // how far back "recent average" reaches
-        public const double HapticPeakSeconds = 3.0;       // the song's recent peak fades over this, for loudness
-        public const double HapticGate = 0.1;              // below this, no rumble at all
         public const double HapticEnergyFloor = 1e-6;      // quieter than this is silence
         public const double HapticRelease = 0.75;          // per 15 ms tick: how fast the motor eases off after a hit
-        public const double RumbleLeadSeconds = 0.02;      // apply a level this early: the motor takes a moment to spin up
-        // An analysed song pulses on its beats (BeatTimeline)
-        public const double RumbleLateSeconds = 0.08;      // a beat noticed later than this is skipped, not pulsed late
-        public const double RumbleSeekBackSeconds = 0.25;  // the position going back more than this is a seek
-        public const double RumbleJumpSeconds = 1.0;       // ...or forward more than this
-        public const double RumbleBeatFloor = 0.3;         // a beat's pulse is at least this strong, however quiet the bass
+        public const double RumbleLeadSeconds = 0.02;      // apply a pulse this early: the motor takes a moment to spin up
+        public const double RumblePulseFloor = 0.3;        // the lightest pulse a hit gives
+        public const int OnsetLookaheadHops = 3;           // a hit must be the biggest rise this far after it...
+        public const int OnsetLookbackHops = 6;            // ...and this far before it
+        public const int OnsetHistoryHops = 150;           // and clearly above the rises of the last 1.5 s:
+        public const double OnsetSpread = 1.5;             // their mean + this many standard deviations
+        public const double OnsetMinRiseDb = 2;            // and at least this big
+        public const int OnsetMinGapHops = 10;             // hits closer than 100 ms are one hit
+        public const int OnsetPeakHops = 1000;             // the song's loud bass fades over ~10 s, for...
+        public const double OnsetQuietRatio = 1e-3;        // ...a quiet passage: 30 dB below it, no hits
+        public const int OnsetStrongCount = 32;            // a hit's pulse is sized against the last this many hits':
+        public const double OnsetStrongPercentile = 0.8;   // this percentile is a full pulse
 
         #endregion
 

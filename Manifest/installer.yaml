@@ -7,6 +7,7 @@ Packages:
     Changelog:
       - '[New Setting] General -> Now Playing -> Show a song card when hovering the visualizer: the hover card also opens from the visualizer and peak meter, for setups without Now Playing.'
       - '[New Setting] General -> Listening Behavior -> Favour games you haven''t played in a while: Radio Mode plays them more often.'
+      - '[New Setting] Advanced -> Experimental -> Controller rumble (Fullscreen): Xbox controllers pulse to the bass of the selected game''s music. Off by default.'
       - '[New] Desktop hover card: Radio Mode and Spotify buttons added. One click on Spotify plays it as your radio.'
       - '[New] Desktop hover card: click the speaker icon to mute or unmute, Spotify included.'
       - '[New] Fullscreen Music Info Card upgraded to a player: play any of the game''s songs, skip, seek, Calm Down and Live Effects, plus a Details page with listening stats.'

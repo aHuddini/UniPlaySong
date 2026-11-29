@@ -209,6 +209,14 @@ namespace UniPlaySong.Services
             }
         }
 
+        // Controller rumble hears each song before its Live Effects, tagged with the song's provider so it follows only
+        // the song being played (a crossfade reads two)
+        private void TapForRumble(EffectsChain chain, VisualizationDataProvider song)
+        {
+            var clock = _outputClock;
+            chain.Dry = (buffer, offset, samples, channels, rate) => BassKickTap.Process(song, clock, buffer, offset, samples, channels, rate);
+        }
+
         // Creates the appropriate WaveStream reader based on file extension.
         // OGG uses OggFileReader (NVorbis); GME formats use GmeReader; PSF uses PsfReader; all others use AudioFileReader.
         internal static WaveStream CreateAudioReader(string filePath)
@@ -317,6 +325,7 @@ namespace UniPlaySong.Services
                 var songReader = _audioFile;
                 _visualizationProvider.SongPath = filePath;
                 _visualizationProvider.SongPosition = () => songReader.CurrentTime.TotalSeconds;
+                TapForRumble(_effectsChain, _visualizationProvider);
                 if (!SuppressVisualizationProvider)
                     VisualizationDataProvider.Current = VisualizationDataProvider.Music = _visualizationProvider;
                 long vizMs = sw.ElapsedMilliseconds;
@@ -791,6 +800,7 @@ namespace UniPlaySong.Services
                 var secondaryReader = _secondaryAudioFile;
                 _secondaryVisualizationProvider.SongPath = nextPath;
                 _secondaryVisualizationProvider.SongPosition = () => secondaryReader.CurrentTime.TotalSeconds;
+                TapForRumble(_secondaryEffectsChain, _secondaryVisualizationProvider);
                 // Do NOT set VisualizationDataProvider.Current here — primary owns that slot
                 // until promotion. Viz still gets combined audio via post-mix read on primary.
 

@@ -22,6 +22,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added the game's last launch under the Music Info Card title for every game (`GameActivityText`); the Details stat reads "since last heard"
 - Added fades to the Fullscreen Music Info Card: 200 ms in on open, 140 ms out on close, and a page cross-fade on LB/RB (120 ms out, 160 ms in); skipped when Windows animations are off
 - Added skip and full-listen counts per song and game to the listening history (`skip_count`, `completed_count`), recorded for a future dashboard only
+- Added experimental Fullscreen controller rumble (Advanced -> Experimental, off, 30%): Xbox-type pads pulse on the bass hits of the selected game's music, detected live before Live Effects (`BassOnsets`, `BassKickTap`); other music stays still
 
 ### Changed
 

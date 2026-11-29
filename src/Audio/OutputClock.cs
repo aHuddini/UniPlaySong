@@ -67,7 +67,6 @@ namespace UniPlaySong.Audio
             int frames = read / WaveFormat.Channels;
             long start = Interlocked.Add(ref _framesSubmitted, frames) - frames;
             VisualizerAudioFeed.Write(this, start, buffer, offset, read); // the MilkDrop visualizer's copy, when one runs
-            BassKickTap.Process(this, start, buffer, offset, read);        // controller rumble's live kicks, while it is on
             return read;
         }
 

@@ -90,8 +90,6 @@ namespace UniPlaySong.Services
                     nameof(UniPlaySongSettings.SpotifyExePath),
                     nameof(UniPlaySongSettings.RadioRediscoverGames),   // General -> Listening Behavior
                     nameof(UniPlaySongSettings.RadioMatchTempo),        // General -> Listening Behavior
-                    nameof(UniPlaySongSettings.VisualizerBeatRumble),            // General -> Miscellaneous
-                    nameof(UniPlaySongSettings.VisualizerBeatRumbleStrength),
                 },
                 [Playback] = new string[]
                 {
@@ -408,6 +406,8 @@ namespace UniPlaySong.Services
                     nameof(UniPlaySongSettings.ToastBlurTintColor),
                     nameof(UniPlaySongSettings.ToastBorderColor),
                     nameof(UniPlaySongSettings.ToastBorderThickness),
+                    nameof(UniPlaySongSettings.VisualizerBeatRumble),            // Advanced -> Experimental
+                    nameof(UniPlaySongSettings.VisualizerBeatRumbleStrength),
                     nameof(UniPlaySongSettings.ToastCornerRadius),
                     nameof(UniPlaySongSettings.ToastDurationMs),
                     nameof(UniPlaySongSettings.ToastEdgeMargin),
