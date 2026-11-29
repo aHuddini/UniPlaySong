@@ -38,13 +38,13 @@
                         <Run Text="What's New in v"/><Run Text="{Binding PluginVersion, Mode=OneWay}"/>
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Added: a Now Playing hover card, keyboard shortcuts, and Play Next in Radio Queue.
+                        Added: the Fullscreen Music Info Card as a player, Radio and Spotify on the hover card, and smoother radio transitions.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Fixed: the Now Playing title's GPU use, and the 60 fps cap on other add-ons' animations.
+                        Fixed: Spotify radio follows "Where music plays", mute stays muted, and theme volume bars hold steady.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Improved: music tags and auto-normalize after downloads, plus a check for songs not normalized.
+                        Improved: Custom Folders take several folders, and Radio Mode picks faster on large libraries.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsHintFlush}" Margin="0,4,0,0">
                         Full History:

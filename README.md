@@ -20,26 +20,27 @@ Built with the help of Claude Code and Cursor IDE
 
 ---
 
-## What's New - v1.9.5
+## What's New - v1.9.6
 
 ### New
-- Now Playing hover card: hover or click Now Playing for the song, playback controls, seeking, volume, EQ / Live Effects toggles, a pin to keep it open, and the song list. Right-click a song to make it the primary song or move it to the Recycle Bin.
-- Keyboard shortcuts (General -> Keyboard Shortcuts, also in Quick Start): Play/Pause, Next, Calm Down and volume from anywhere in Windows, media keys included.
-- Play Next in Radio Queue, and themes can show the next 5 Radio Mode songs.
-- Choose which UniPlaySong menu entries and buttons appear (UI -> Desktop UI / Fullscreen UI); Music Info Card in Playnite's own game menu.
-- Find Songs Not Normalized (Library -> Audio Management -> Diagnostics).
+- Fullscreen Music Info Card is now a player: play any of the game's songs, seek, Calm Down and Live Effects, a Details page with listening stats, and when you last played the game.
+- Desktop hover card: Radio Mode and Spotify buttons, and click the speaker to mute.
+- Radio Mode: crossfades start where the music changes phrase, and "Match tempo and key" keeps each next song close to the last (General -> Listening Behavior).
+- "Favour games you haven't played in a while" for Radio Mode (General -> Listening Behavior).
+- Experimental: Xbox controllers pulse to the bass of the selected game's music in Fullscreen (Advanced -> Experimental).
 
 ### Fixed
-- The scrolling Now Playing title no longer keeps your GPU busy ([#55](https://github.com/aHuddini/UniPlaySong/issues/55)), and UniPlaySong no longer caps other themes' and add-ons' animations at 60 fps.
-- Music status tags update after library refreshes and downloads.
-- Auto-normalize also covers Re-download and Auto-Add More Songs, and tells you when FFmpeg isn't set up.
-- Bulk download: Back in the song picker returns to the album list.
+- Spotify radio follows "Where music plays", and "Open Spotify automatically" works whenever you switch to it.
+- Mute stays muted through pauses, fades and song changes.
+- Theme volume bars no longer drop after a pause or Alt+Tab, and the visualizer no longer freezes after turning Spotify radio off.
+- Fullscreen download dialog: Back while a list loads no longer shows "Invalid selection".
 
 ### Improved
-- Play/Pause tooltip shows the volume and where game music plays; the Now Playing tooltip shows the full title and artist.
+- Custom Folders for Default Music and Radio Mode hold as many folders as you like.
+- Recently played pictures show after a restart, and Radio Mode changes songs smoothly on large libraries.
 
 ### Previous Version
-- **v1.9.4**: Play default music in, theme styling for the Download Music dialog, and no more loud burst when returning to Playnite.
+- **v1.9.5**: Now Playing hover card, keyboard shortcuts, and a Now Playing title that no longer keeps your GPU busy.
 
 > **Release Availability Notice:** Due to a sudden GitHub account suspension in February 2026, releases prior to v1.3.3 are no longer available for download. Changelog history for all versions is preserved for historical reference.
 
