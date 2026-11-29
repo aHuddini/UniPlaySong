@@ -2356,8 +2356,15 @@ namespace UniPlaySong.Services
                 if (!candidates.Contains(c)) candidates.Add(c);
             }
             var keys = candidates.Select(c => Audio.SongTempoIndex.TryGet(c, out var k) ? k : (Audio.TempoKey?)null).ToList();
-            return candidates[Audio.RadioMatch.Best(before, keys)];
+            int best = Audio.RadioMatch.Best(before, keys);
+            _fileLogger?.Debug($"[RadioMatch] after {Path.GetFileName(previous)} ({Describe(before)}): picked {Path.GetFileName(candidates[best])} of "
+                + string.Join(", ", candidates.Select((c, i) => $"{Path.GetFileName(c)} ({(keys[i] == null ? "not analysed" : Describe(keys[i].Value))})")));
+            return candidates[best];
         }
+
+        private static readonly string[] NoteNames = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
+
+        private static string Describe(Audio.TempoKey k) => $"{k.Bpm:0} BPM, {NoteNames[((k.Root % 12) + 12) % 12]}{(k.Minor ? " minor" : " major")}";
 
         private string TakeNextRadioSong(IList<string> pool, RadioMusicSource source, string avoid)
         {
