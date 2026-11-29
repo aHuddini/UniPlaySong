@@ -22,12 +22,15 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added the game's last launch under the Music Info Card title for every game (`GameActivityText`); the Details stat reads "since last heard"
 - Added fades to the Fullscreen Music Info Card: 200 ms in on open, 140 ms out on close, and a page cross-fade on LB/RB (120 ms out, 160 ms in); skipped when Windows animations are off
 - Added skip and full-listen counts per song and game to the listening history (`skip_count`, `completed_count`), recorded for a future dashboard only
+- Added background song analysis (`SongAnalysisQueue`): the playing song and Radio's Up Next queue are analysed through the visualizer renderer's `--analyze` into its own `.vab` files (`VabWriter`), no visualizer needed
+- Added "Match tempo and key" (`RadioMatchTempo`, on) to General -> Listening Behavior: of three random picks, Radio plays the one nearest the last song in tempo and key (`RadioMatch`, logged as `[RadioMatch]`)
 - Added experimental Fullscreen controller rumble (Advanced -> Experimental, off, 30%): Xbox-type pads pulse on the bass hits of the selected game's music, detected live before Live Effects (`BassOnsets`, `BassKickTap`); other music stays still
 
 ### Changed
 
 - Changed the Music Mode page: Spotify moved second and Custom Folders last, with game, status and folder pickers on the page itself; folders and handpicked games show in a fixed-height list box (`UpsFolderList`)
 - Changed Radio Mode to keep its Full Library, Handpicked and Completion Status pool between picks (`PoolCache`), rebuilt when its source, music files (`MusicVersion`) or library change, instead of walking the library on every song
+- Changed Radio crossfades on analysed songs to start on a phrase boundary, else a bar's first beat, up to 8 s before the usual point (`PhraseBoundary`)
 
 ### Fixed
 

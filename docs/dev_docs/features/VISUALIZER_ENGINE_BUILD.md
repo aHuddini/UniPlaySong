@@ -261,6 +261,14 @@ The droplet style is inspired by Tekken 8's music jukebox visualizer - "T8" in t
   `<game music folder>\VisualAnalysis\<song>.vab` (header + `MAP `/`BEAT`/`LAYR`/`CHRD`/`BASS` chunks). `VIS_ANALYSIS_VERSION`
   (with `AnalysisVersion` in C#) re-analyses every song once when the format or the results change. `VisFrames.songState`
   tells a theme whether it's live, analysing or following the song.
+- **Analysed in the background, too (1.9.6):** with no visualizer open, [`SongAnalysisQueue`](../../../src/Audio/SongAnalysisQueue.cs)
+  analyses the playing song and Radio's whole Up Next queue, one at a time: the same decode, the shipped renderer's
+  headless `UniPlaySongVisualizer.exe --analyze <pcm> <json>` (below-normal priority, killed after 60 s), and
+  [`VabWriter`](../../../src/Audio/VabWriter.cs) writes the JSON as a `.vab` byte-identical to the renderer's own (checked
+  on real songs), so both share one file. Radio reads it ([`SongAnalysis`](../../../src/Audio/SongAnalysis.cs)) to
+  start a crossfade on a phrase boundary ([`PhraseBoundary`](../../../src/Audio/PhraseBoundary.cs)) and, with "Match tempo
+  and key", to pick the next song nearest in tempo and key ([`RadioMatch`](../../../src/Audio/RadioMatch.cs), logged as
+  `[RadioMatch]`). A song that changes mid-analysis gets no file; a failure isn't retried until restart.
 - **Live, no analysis needed:** the spectrum-driven engine, and the hi-hat and snare reactions - the high (6-16 kHz)
   and mid (1.5-5 kHz) bands' transient strength over its own running mean, eased so colour never snaps. Against Demucs
   drum stems these follow the drums at 0.82 (high) and 0.57 (mid) correlation; the low band only manages 0.29 under a
