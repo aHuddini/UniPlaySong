@@ -5,7 +5,7 @@ Packages:
     ReleaseDate: 2026-12-01
     PackageUrl: 'https://github.com/aHuddini/UniPlaySong/releases/download/1.9.7/UniPlaySong-1_9_7.pext'
     Changelog:
-      - '[Critical Fix] Settings: in a small window, page tabs wrap to a second row instead of hiding under Reset.'
+      - '[Critical Fix] Settings: the window now fits small screens, page tabs wrap instead of going out of reach, and Reset no longer sits under the window buttons.'
   - Version: 1.9.6
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-11-29

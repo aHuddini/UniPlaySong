@@ -29,9 +29,12 @@ deliberate — those are the entries most likely to grow, and a group that alrea
 sibling by adding one `TabItem` rather than being restructured. Do not collapse single-page groups
 back down to a bare page.
 
-The strip also carries the group's **Reset** button, taking the group name from the inner
-`TabControl`'s `Tag`. A group with no `Tag` (About, Quick Start) shows no button, which is correct
-for groups that own no resettable settings.
+The rail's foot carries the selected group's **Reset** button, labelled with the group's name
+("Reset General") from the inner `TabControl`'s `Tag`. A group with no `Tag` (About, Quick Start)
+shows no button, which is correct for groups that own no resettable settings. It moved there from the
+strip's right end in 1.9.7: a desktop theme that draws its caption buttons over the content put Reset
+under maximize/close. The strip is a `WrapPanel` so pages flow onto extra rows in a narrow window, and
+the rail scrolls so a short window cannot hide a group.
 
 ---
 

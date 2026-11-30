@@ -311,9 +311,11 @@ Worth copying: **make every rail entry a group, even one holding a single page.*
 entries most likely to grow, and a group that already exists gains a sibling by adding one
 `TabItem` rather than being restructured.
 
-The strip also hosts a per-group action button (ours is Reset), taking the group name from the
-inner `TabControl`'s `Tag`. Leave `Tag` unset and the button hides — useful for informational
-groups with nothing to act on.
+The rail's foot hosts a per-group action button (ours is Reset), bound to the selected group's
+inner `TabControl` `Tag` and naming it ("Reset General"). Leave `Tag` unset and the button hides —
+useful for informational groups with nothing to act on. Keep it out of the top-right corner: a host
+window's caption buttons can be drawn over the content there. Make the strip a `WrapPanel` and put
+the rail in a `ScrollViewer` so nothing goes out of reach in a small window.
 
 Selection *is* retained per group: `TabItem.Content` survives being unloaded, so the inner
 `SelectedIndex` persists across rail switches.

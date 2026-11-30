@@ -90,7 +90,14 @@
         </Style>
 
         <!-- The rail itself. MinWidth rather than Width so a longer group name later widens the
-             rail instead of being clipped. -->
+             rail instead of being clipped.
+
+             The rail also carries the selected group's Reset button, at its foot. Reset is per
+             group, so it names the group ("Reset General"). It used to sit at the right end of the
+             page strip, where a desktop theme that draws its caption buttons over the content put
+             it under maximize/close, and where it took width the page tabs needed. The group name
+             comes from the group's NavStrip Tag; no Tag (About, Quick Start) hides the button,
+             since those groups own no resettable settings. -->
         <Style x:Key="NavRail" TargetType="TabControl">
             <Setter Property="ItemContainerStyle" Value="{StaticResource NavRailItem}"/>
             <Setter Property="Template">
@@ -105,7 +112,19 @@
                                     Background="{StaticResource NavGround}"
                                     BorderBrush="{StaticResource NavStroke}"
                                     BorderThickness="0,0,1,0">
-                                <StackPanel IsItemsHost="True" MinWidth="148" Margin="0,8"/>
+                                <DockPanel MinWidth="148">
+                                    <Button DockPanel.Dock="Bottom"
+                                            Content="{Binding SelectedItem.Content.Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                            ContentStringFormat="Reset {0}"
+                                            Margin="12,8,12,12" Padding="10,4" FontSize="11"
+                                            Command="{Binding DataContext.ResetGroupCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                            CommandParameter="{Binding SelectedItem.Content.Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                            ToolTip="Restore this group's settings to their defaults."
+                                            Visibility="{Binding SelectedItem.Content.Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource NullToVisibilityConverter}}"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel IsItemsHost="True" Margin="0,8"/>
+                                    </ScrollViewer>
+                                </DockPanel>
                             </Border>
                             <ContentPresenter Grid.Column="1" ContentSource="SelectedContent"/>
                         </Grid>
@@ -116,12 +135,7 @@
 
         <!-- The strip above each group's pages. Deliberately NOT an implicit TabControl style: an
              implicit one would cascade into the pages and restyle any TabControl added there.
-
-             The strip also carries the group's Reset button. Reset is per group, so the strip is
-             the honest place for it — one button beside the group's own pages, rather than one on
-             every page having to explain its scope in the label. The group name comes from this
-             TabControl's Tag; leaving Tag unset (About, Quick Start) hides the button, which is
-             what those two groups want since they own no resettable settings. -->
+             Its Tag names the group for the rail's Reset button (see NavRail). -->
         <Style x:Key="NavStrip" TargetType="TabControl">
             <Setter Property="ItemContainerStyle" Value="{StaticResource NavStripItem}"/>
             <Setter Property="Template">
@@ -133,19 +147,9 @@
                                     BorderBrush="{StaticResource NavStroke}"
                                     BorderThickness="0,0,0,1"
                                     Padding="8,0,8,0">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right"
-                                            Content="Reset"
-                                            Margin="8,4,2,4" Padding="10,3" FontSize="11"
-                                            VerticalAlignment="Top"
-                                            Command="{Binding DataContext.ResetGroupCommand, RelativeSource={RelativeSource TemplatedParent}}"
-                                            CommandParameter="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                            ToolTip="Restore this group's settings to their defaults."
-                                            Visibility="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource NullToVisibilityConverter}}"/>
-                                    <!-- WrapPanel, not StackPanel: a StackPanel never wraps, so in a
-                                         narrow window the pages ran under Reset and out of reach. -->
-                                    <WrapPanel Orientation="Horizontal" IsItemsHost="True"/>
-                                </DockPanel>
+                                <!-- WrapPanel, not StackPanel: a StackPanel never wraps, so in a
+                                     narrow window the pages ran off the end and out of reach. -->
+                                <WrapPanel Orientation="Horizontal" IsItemsHost="True"/>
                             </Border>
                             <ContentPresenter ContentSource="SelectedContent"/>
                         </DockPanel>

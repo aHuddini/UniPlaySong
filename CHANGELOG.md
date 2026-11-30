@@ -8,7 +8,10 @@ All notable changes to UniPlaySong will be documented in this file.
 
 ### Fixed
 
-- Fixed settings page tabs hiding under Reset in a narrow window: the strip was a `StackPanel`, which never wraps; a `WrapPanel` now flows tabs onto extra rows
+- Fixed settings page tabs going out of reach in a narrow window: the strip was a `StackPanel`, which never wraps; a `WrapPanel` now flows tabs onto extra rows
+- Fixed Reset sitting under maximize/close in themes that draw caption buttons over content: it moved to the foot of the rail and names its group
+- Fixed the settings window opening partly off-screen on small or high-scaling displays: it now shrinks and moves to fit the monitor's work area
+- Fixed settings groups going out of reach in a short window: the rail now scrolls
 
 ## [1.9.6] - 2026-11-29
 
