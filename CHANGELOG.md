@@ -4,6 +4,12 @@ All notable changes to UniPlaySong will be documented in this file.
 
 > **Release Availability Notice:** Due to the GitHub account suspension, release downloads prior to v1.3.3 are no longer available. Full changelog history is preserved below for reference.
 
+## [1.9.7] - Unreleased
+
+### Fixed
+
+- Fixed settings page tabs hiding under Reset in a narrow window: the strip was a `StackPanel`, which never wraps; a `WrapPanel` now flows tabs onto extra rows
+
 ## [1.9.6] - 2026-11-29
 
 ### Added

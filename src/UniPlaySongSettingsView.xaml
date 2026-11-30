@@ -137,12 +137,14 @@
                                     <Button DockPanel.Dock="Right"
                                             Content="Reset"
                                             Margin="8,4,2,4" Padding="10,3" FontSize="11"
-                                            VerticalAlignment="Center"
+                                            VerticalAlignment="Top"
                                             Command="{Binding DataContext.ResetGroupCommand, RelativeSource={RelativeSource TemplatedParent}}"
                                             CommandParameter="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                             ToolTip="Restore this group's settings to their defaults."
                                             Visibility="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource NullToVisibilityConverter}}"/>
-                                    <StackPanel Orientation="Horizontal" IsItemsHost="True"/>
+                                    <!-- WrapPanel, not StackPanel: a StackPanel never wraps, so in a
+                                         narrow window the pages ran under Reset and out of reach. -->
+                                    <WrapPanel Orientation="Horizontal" IsItemsHost="True"/>
                                 </DockPanel>
                             </Border>
                             <ContentPresenter ContentSource="SelectedContent"/>
