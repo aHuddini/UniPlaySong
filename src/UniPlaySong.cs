@@ -2491,13 +2491,13 @@ namespace UniPlaySong
         // "IsPlaying || IsLoaded" guard, so a press with nothing loaded pinned a sticky Manual pause
         // source and playback stayed silent — hence the deliberately narrow branch here.)
         // Same signal ActiveMediaService.ResolveSource() uses, and it's a cached, non-blocking read.
-        private bool IsSpotifyTheActiveMediaSource() => _spotifyControlService?.IsSpotifyActive == true;
+        private bool IsSpotifyTheActiveMediaSource() => _spotifyControlService?.IsSpotifyTheSource == true;
 
         // Spotify is the radio but its app is closed (never opened, or quit mid-session): Play opens it, and the launcher
         // plays it once it's up. Asked for, so it doesn't wait on "Open Spotify automatically". True when handled.
         private bool OpenSpotifyForPlay()
         {
-            if (_settings?.SpotifyRadioMode != true || IsSpotifyTheActiveMediaSource()) return false;
+            if (_settings?.SpotifyRadioMode != true || _spotifyControlService?.IsSpotifyActive == true) return false;
             _fileLogger?.Debug("Play: Spotify is the radio source but not open — opening it");
             _spotifyAutoLauncher?.TryAutoLaunchSpotify(userAsked: true);
             return true;

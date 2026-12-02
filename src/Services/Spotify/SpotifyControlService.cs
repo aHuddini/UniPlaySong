@@ -44,7 +44,15 @@ namespace UniPlaySong.Services.Spotify
         // (a missed Spotify-close event can strand SpotifyActive=true), so re-poll periodically.
         private readonly DispatcherTimer _refreshTimer;
 
+        // Spotify is engaged (the radio, or default music filling a gap). Not the same as being heard: see IsSpotifyTheSource.
         public bool IsSpotifyActive => _isActive;
+
+        // The radio stepped aside for a game song: one picked on the Music Info Card, or the game's own in Details view.
+        public bool IsRadioYielded => _playback?.IsRadioYieldedToGameMusic == true;
+
+        // Spotify is what plays, so what Now Playing names and transport controls. Engaged but yielded, Spotify is paused
+        // under the game song, and showing it kept the paused track's title on screen.
+        public bool IsSpotifyTheSource => _isActive && !IsRadioYielded;
 
         // Which mode Playnite runs in, for "Where music plays" (null = not gated: tests)
         private readonly Func<bool> _isFullscreen;

@@ -66,7 +66,7 @@ namespace UniPlaySong.Services
                 case "play":
                     {
                         var spotify = _getSpotify?.Invoke();
-                        if (spotify != null && spotify.IsSpotifyActive)
+                        if (spotify != null && spotify.IsSpotifyTheSource)
                             spotify.ManualResume();
                         _playbackService.NotifyManualStart();
                         // Explicit external play also clears a stale FocusLoss — with the caller's window (e.g. FullReel's WebView2)
@@ -80,7 +80,7 @@ namespace UniPlaySong.Services
                 case "pause":
                     {
                         var spotify = _getSpotify?.Invoke();
-                        if (spotify != null && spotify.IsSpotifyActive)
+                        if (spotify != null && spotify.IsSpotifyTheSource)
                             spotify.ManualPause();
                         _playbackService.Pause();
                     }

@@ -123,7 +123,7 @@ namespace UniPlaySong.Services
                     // Any UPS art step still in flight belongs to an older state now.
                     Interlocked.Increment(ref _publishGeneration);
 
-                    if (_spotify != null && _spotify.IsSpotifyActive)
+                    if (_spotify != null && _spotify.IsSpotifyTheSource)
                     {
                         // Fetch Spotify metadata OFF the UI thread (worker); publish when it lands.
                         // Two chained requests: now-playing then album art. The final callback
@@ -144,7 +144,7 @@ namespace UniPlaySong.Services
                                 if (_disposed) return;
                                 // Only publish if Spotify is still the active source (state may
                                 // have changed while the async fetch was in flight).
-                                if (_spotify == null || !_spotify.IsSpotifyActive) return;
+                                if (_spotify == null || !_spotify.IsSpotifyTheSource) return;
 
                                 var title = np.IsEmpty ? string.Empty : (np.Title ?? string.Empty);
                                 var artist = np.IsEmpty ? string.Empty : (np.Artist ?? string.Empty);
@@ -196,7 +196,7 @@ namespace UniPlaySong.Services
 
                     // Spotify is the radio but its app isn't up (not yet opened, or quit mid-session): say so. UPS's own
                     // song is suppressed and stale, and a blank title would hide what Play now does.
-                    if (s.SpotifyRadioMode)
+                    if (s.SpotifyRadioMode && _spotify?.IsRadioYielded != true)
                     {
                         _artWriter?.Clear();
                         bool starting = Common.SpotifyLauncher.IsSpotifyRunning();

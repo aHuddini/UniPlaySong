@@ -8,6 +8,7 @@ Packages:
       - '[New] Seeking for retro chiptunes: NSF/NSFE (NES), SPC (SNES), GBS (Game Boy), single-track HES (PC Engine), KSS (MSX), SAP (Atari) and AY (ZX Spectrum). Not yet for VGM/VGZ/GYM (Genesis), multi-track HES or PSF (PlayStation).'
       - '[Critical Fix] Settings: the window now fits small screens, page tabs wrap instead of going out of reach, and Reset no longer sits under the window buttons.'
       - '[Fix] When using SDL2 audio engine, Calm Down (a theme''s Night Mode) no longer changes the song when toggled, in Radio Mode or not; the song carries on where it was.'
+      - '[Fix] Spotify Radio: Now Playing shows the song you pick on the Music Info Card instead of the paused Spotify track.'
       - '[Improved] Retro chiptunes: upgraded the Game Music Emu (libgme) engine to 0.6.6, fixing crashes on damaged or unusual NES, SNES, Game Boy, Genesis and PC Engine music files.'
   - Version: 1.9.6
     RequiredApiVersion: 6.16.0

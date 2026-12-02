@@ -226,6 +226,26 @@ namespace UniPlaySong.Tests.Services
             Assert.AreEqual("3:45", _settings.NowPlayingDuration); // 225s formatted m:ss
         }
 
+        // A song picked on the Music Info Card (or the game's own in Details view) plays while Spotify Radio ducks: Now
+        // Playing names that song, not the paused Spotify track it kept showing.
+        [Test]
+        public void Refresh_SpotifyRadioYieldedToAGameSong_PublishesTheGameSong()
+        {
+            _settings.RadioModeEnabled = true;
+            _settings.RadioMusicSource = RadioMusicSource.Spotify;
+            var songPath = MakeSong("Picked On The Card.mp3");
+            var (pub, spotify, meta, pb) = BuildPublisher();
+            pb.SetupGet(p => p.IsRadioYieldedToGameMusic).Returns(true);
+            pb.SetupGet(p => p.CurrentSongPath).Returns(songPath);
+            spotify.Recompute();
+            Assume.That(spotify.IsSpotifyActive, "Spotify Radio is engaged; only the yield keeps it off screen");
+
+            meta.ResubscribeToService(pb.Object);
+            pub.Refresh();
+
+            Assert.AreEqual("Picked On The Card", _settings.NowPlayingTitle);
+        }
+
         // A settings save swaps the settings object, and the new one starts blank: the track already playing must be
         // published into it, though the publisher has already sent it (themes showed the old values, then blanks)
         [Test]

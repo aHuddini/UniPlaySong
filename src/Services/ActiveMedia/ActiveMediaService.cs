@@ -7,7 +7,7 @@ using UniPlaySong.Services.Spotify;
 namespace UniPlaySong.Services.ActiveMedia
 {
     // Resolves the single audible active source and routes transport to it. Spotify-active-wins precedence: reuses
-    // SpotifyControlService.IsSpotifyActive. External source is Spotify-only in this build; the resolution seam is
+    // SpotifyControlService.IsSpotifyTheSource. External source is Spotify-only in this build; the resolution seam is
     // ResolveSource() — widening to any SMTC app happens there later.
     public class ActiveMediaService : IActiveMediaService
     {
@@ -68,7 +68,7 @@ namespace UniPlaySong.Services.ActiveMedia
         private ActiveMediaSourceKind ResolveSource()
         {
             // Spotify Radio that has yielded to a game track is ducked: the game track is what plays and what to control
-            if (_spotifyControl?.IsSpotifyActive == true && SeekPlayback?.IsRadioYieldedToGameMusic != true)
+            if (_spotifyControl?.IsSpotifyTheSource == true)
                 return ActiveMediaSourceKind.Spotify;
             if (_playback?.IsLoaded == true) return ActiveMediaSourceKind.Ups;
             return ActiveMediaSourceKind.None;

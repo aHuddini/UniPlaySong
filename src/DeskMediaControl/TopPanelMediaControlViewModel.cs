@@ -654,7 +654,7 @@ namespace UniPlaySong.DeskMediaControl
             // When Spotify is active, show Spotify's track off-thread so we never block the UI
             // with a synchronous SMTC call. The callback is marshaled back to the UI thread.
             var spotify = _getSpotifyService?.Invoke();
-            if (spotify != null && spotify.IsSpotifyActive)
+            if (spotify != null && spotify.IsSpotifyTheSource)
             {
                 spotify.RequestNowPlaying(np =>
                 {
@@ -690,7 +690,7 @@ namespace UniPlaySong.DeskMediaControl
             // flip, active/inactive). This event only signals Spotify changes, so gating on the
             // Spotify snapshot is safe — UPS-side changes drive UpdateIcons from their own events.
             var spotify = _getSpotifyService?.Invoke();
-            bool active = spotify != null && spotify.IsSpotifyActive;
+            bool active = spotify != null && spotify.IsSpotifyTheSource;
             var iconKey = active + "|" + (spotify?.IsSpotifyPlaying ?? false);
             if (iconKey != _lastSpotifyIconKey)
             {
@@ -812,7 +812,7 @@ namespace UniPlaySong.DeskMediaControl
                 }
 
                 var spotify = _getSpotifyService?.Invoke();
-                if (spotify != null && spotify.IsSpotifyActive)
+                if (spotify != null && spotify.IsSpotifyTheSource)
                 {
                     _log?.Invoke("TopPanel: toggling Spotify play/pause (Spotify is the active source)");
                     spotify.ToggleManualPlayPause();
@@ -871,7 +871,7 @@ namespace UniPlaySong.DeskMediaControl
 
                 // Spotify as active source: route skip to Spotify's next-track (mirrors play/pause).
                 var spotify = _getSpotifyService?.Invoke();
-                if (spotify != null && spotify.IsSpotifyActive)
+                if (spotify != null && spotify.IsSpotifyTheSource)
                 {
                     _log?.Invoke("TopPanel: skipping Spotify track (Spotify is the active source)");
                     spotify.SkipNext();
@@ -909,7 +909,7 @@ namespace UniPlaySong.DeskMediaControl
 
             // Spotify as active source: skip routes to Spotify's next-track (SMTC), always available.
             var spotify = _getSpotifyService?.Invoke();
-            bool spotifySkip = spotify != null && spotify.IsSpotifyActive;
+            bool spotifySkip = spotify != null && spotify.IsSpotifyTheSource;
 
             _canSkip = spotifySkip
                 || playbackService?.CurrentGameSongCount >= 2
@@ -954,7 +954,7 @@ namespace UniPlaySong.DeskMediaControl
                     // the process- loopback capture feeds them Spotify audio, so they react whenever Spotify plays. The
                     // progress bar stays on UPS state — UPS doesn't know Spotify's track position.
                     var spotify = _getSpotifyService?.Invoke();
-                    bool iconPlaying = (spotify != null && spotify.IsSpotifyActive)
+                    bool iconPlaying = (spotify != null && spotify.IsSpotifyTheSource)
                         ? spotify.IsSpotifyPlaying
                         : isPlaying;
 
@@ -1021,7 +1021,7 @@ namespace UniPlaySong.DeskMediaControl
             // Spotify chosen as the radio counts before its app is up: launching it takes seconds with UPS's music
             // already stopped, and auto-hide would pull the controls (and the open card) away meanwhile
             bool musicLoaded = playbackService?.IsLoaded == true || playbackService?.IsPlaying == true
-                || (spotify != null && spotify.IsSpotifyActive) || settings?.SpotifyRadioMode == true;
+                || (spotify != null && spotify.IsSpotifyTheSource) || settings?.SpotifyRadioMode == true;
             bool hideForDefault = settings?.HideNowPlayingForDefaultMusic == true
                 && playbackService?.IsPlayingDefaultMusic == true
                 && playbackService?.IsPlayingPoolBasedDefault != true;
@@ -1050,7 +1050,7 @@ namespace UniPlaySong.DeskMediaControl
             {
                 var playback = _getPlaybackService?.Invoke();
                 var spotify = _getSpotifyService?.Invoke();
-                bool playing = spotify != null && spotify.IsSpotifyActive
+                bool playing = spotify != null && spotify.IsSpotifyTheSource
                     ? spotify.IsSpotifyPlaying
                     : playback?.IsPlaying == true && playback?.IsPaused != true;
                 _nowPlayingPanel.SetPlaying(playing);
