@@ -332,7 +332,7 @@ namespace UniPlaySong.Services
             if (player == null) throw new ArgumentNullException(nameof(player));
 
             var song = _musicPlayer.IsLoaded ? _currentSongPath : null;
-            // CanSeek is false for chiptunes (a GME seek blocks the UI thread) and mid-crossfade: those restart.
+            // CanSeek is false for PSF, Genesis chiptunes, multi-track HES and mid-crossfade: those restart.
             var position = _musicPlayer.CanSeek ? _musicPlayer.CurrentTime ?? TimeSpan.Zero : TimeSpan.Zero;
 
             Shutdown();

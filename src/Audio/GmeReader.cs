@@ -13,6 +13,18 @@ namespace UniPlaySong.Audio
         private const int SampleRate = 44100;
         private const int Channels = 2;
         private const float OutputGain = 1.5f; // Retro chip output is quieter than modern mastered audio
+        private const int DefaultLengthMs = 150000; // GME's own default when a file carries no length: 2.5 minutes
+
+        // A GME seek re-emulates from the track start. Measured 2026-12-01 on libgme 0.6.6, seeking back from 2:30:
+        // NSF/HES ~25 ms, SPC ~130 ms, but YM2612 files (Genesis) 11-12 s - the Nuked core runs at ~12x real time.
+        // ponytail: by extension; an SN76489-only VGM (Master System) would seek fast too, VgmHeaderSniffer could tell.
+        private static readonly HashSet<string> SlowSeekExtensions =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".vgm", ".vgz", ".gym" };
+
+        private readonly bool _seeksQuickly;
+
+        // Not a multi-track HES either: its seek bar spans every M3U tune at once, which reads as broken (owner, 2026-12-01).
+        public bool CanSeek => _seeksQuickly && (_hesTracks == null || _hesTracks.Count == 0);
 
         private IntPtr _emu;
         private readonly WaveFormat _waveFormat;
@@ -48,6 +60,7 @@ namespace UniPlaySong.Audio
             // because it has no emulator for those chips. Failing fast lets the playback service log a clear reason and
             // skip the track.
             var ext = Path.GetExtension(fileName);
+            _seeksQuickly = ext == null || !SlowSeekExtensions.Contains(ext);
             if (ext != null &&
                 (ext.Equals(".vgm", StringComparison.OrdinalIgnoreCase) ||
                  ext.Equals(".vgz", StringComparison.OrdinalIgnoreCase)))
@@ -158,7 +171,7 @@ namespace UniPlaySong.Audio
             }
             else
             {
-                _playLengthMs = 150000; // GME default: 2.5 minutes
+                _playLengthMs = DefaultLengthMs;
             }
 
             // For NSF files, check nsf-loops.json in the containing folder for a
@@ -179,10 +192,10 @@ namespace UniPlaySong.Audio
                 int total = 0;
                 foreach (var t in _hesTracks)
                 {
-                    total += t.DurationMs ?? 150000;
+                    total += t.DurationMs ?? DefaultLengthMs;
                 }
                 _playLengthMs = total;
-                _effectiveEndMs = _hesTracks[0].DurationMs ?? 150000;
+                _effectiveEndMs = _hesTracks[0].DurationMs ?? DefaultLengthMs;
             }
             else
             {
@@ -217,18 +230,7 @@ namespace UniPlaySong.Audio
                     return (long)ms * SampleRate / 1000 * Channels * sizeof(float);
                 }
             }
-            set
-            {
-                lock (_gmeLock)
-                {
-                    if (_emu == IntPtr.Zero) return;
-                    // Seeking across HES track boundaries isn't supported; pass through
-                    // to the current track's position. UPS doesn't seek inside chiptune
-                    // files in practice, so this is acceptable.
-                    int ms = (int)(value * 1000 / (SampleRate * Channels * sizeof(float)));
-                    GmeNative.gme_seek(_emu, Math.Max(0, ms - _hesPriorTracksMs));
-                }
-            }
+            set => SeekTo((int)(value * 1000 / (SampleRate * Channels * sizeof(float))));
         }
 
         public override TimeSpan TotalTime => TimeSpan.FromMilliseconds(_playLengthMs);
@@ -243,14 +245,42 @@ namespace UniPlaySong.Audio
                     return TimeSpan.FromMilliseconds(GmeNative.gme_tell(_emu) + _hesPriorTracksMs);
                 }
             }
-            set
+            set => SeekTo((int)value.TotalMilliseconds);
+        }
+
+        // Position in ms across the whole file. A multi-track HES first switches to the M3U track holding it.
+        private void SeekTo(int ms)
+        {
+            lock (_gmeLock)
             {
-                lock (_gmeLock)
+                if (_emu == IntPtr.Zero) return;
+                ms = Math.Max(0, ms);
+                if (_hesTracks != null && _hesTracks.Count > 0)
                 {
-                    if (_emu == IntPtr.Zero) return;
-                    GmeNative.gme_seek(_emu, Math.Max(0, (int)value.TotalMilliseconds - _hesPriorTracksMs));
+                    int index = HesTrackAt(_hesTracks, ms, out int priorMs);
+                    if (index != _hesCurrentIndex
+                        && GmeNative.GetError(GmeNative.gme_start_track(_emu, _hesTracks[index].TrackIndex)) != null)
+                        return;
+                    _hesCurrentIndex = index;
+                    _hesPriorTracksMs = priorMs;
+                    _effectiveEndMs = _hesTracks[index].DurationMs ?? DefaultLengthMs;
                 }
+                GmeNative.gme_seek(_emu, ms - _hesPriorTracksMs);
             }
+        }
+
+        // The M3U track holding a whole-file position, and the summed length of the tracks before it.
+        // Past the end: the last track.
+        internal static int HesTrackAt(IList<HesTrackEntry> tracks, int ms, out int priorMs)
+        {
+            priorMs = 0;
+            for (int i = 0; i < tracks.Count - 1; i++)
+            {
+                int length = tracks[i].DurationMs ?? DefaultLengthMs;
+                if (ms < priorMs + length) return i;
+                priorMs += length;
+            }
+            return tracks.Count - 1;
         }
 
         // ISampleProvider.Read — the hot path used by NAudio's mixer pipeline. Generates int16 samples from GME,
@@ -336,7 +366,7 @@ namespace UniPlaySong.Audio
             // Bank the duration of the track we just finished into the global offset
             // so Position/CurrentTime keep advancing monotonically across the whole file.
             var finishedTrack = _hesTracks[_hesCurrentIndex];
-            _hesPriorTracksMs += finishedTrack.DurationMs ?? 150000;
+            _hesPriorTracksMs += finishedTrack.DurationMs ?? DefaultLengthMs;
 
             _hesCurrentIndex++;
             var next = _hesTracks[_hesCurrentIndex];
@@ -352,7 +382,7 @@ namespace UniPlaySong.Audio
 
             // gme_tell now reads 0 (start of new track). Set the effective-end window
             // to this track's duration; Read() will compare against gme_tell directly.
-            _effectiveEndMs = next.DurationMs ?? 150000;
+            _effectiveEndMs = next.DurationMs ?? DefaultLengthMs;
             return true;
         }
 

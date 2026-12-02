@@ -427,13 +427,18 @@ namespace UniPlaySong.Services
             }
         }
 
-        // Emulated readers can only restart; a crossfade has two songs to keep in step; an ended song is on its way out.
-        public bool CanSeek => _audioFile != null && !IsEmulatedReader(_audioFile) && !IsCrossfading
-                               && (IsInMixer || _logicallyPaused);
+        // A PSF can only restart; GmeReader.CanSeek rules out Genesis (seconds per seek) and multi-track HES; a crossfade has
+        // two songs to keep in step; an ended song is on its way out; during Resume's background GME seek the reader is
+        // locked, so a seek would block the UI thread until it finished.
+        public bool CanSeek => _audioFile != null && !(_audioFile is PsfReader)
+                               && !(_audioFile is GmeReader gme && !gme.CanSeek)
+                               && !IsCrossfading && (IsInMixer || _logicallyPaused) && !IsGmeSeekInFlight;
+
+        private bool IsGmeSeekInFlight { get { lock (_seekStateLock) return _seekInFlightTarget.HasValue; } }
 
         // Safe while the song is in the mixer: the readers lock their position against the audio thread's reads
-        // (AudioFileReader internally, OggFileReader with its own lock). A paused song resumes from _pausedPosition,
-        // so that moves too.
+        // (AudioFileReader internally, OggFileReader and GmeReader with their own). A paused song resumes from
+        // _pausedPosition, so that moves too; a paused chiptune is out of the mixer, so its emulator waits there.
         public void Seek(TimeSpan position)
         {
             if (!CanSeek) return;

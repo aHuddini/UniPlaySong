@@ -6,6 +6,10 @@ All notable changes to UniPlaySong will be documented in this file.
 
 ## [1.9.7] - Unreleased
 
+### Added
+
+- Added seeking for chiptunes (NSF, NSFE, single-track HES, SPC, GBS, KSS, SAP, AY); Genesis VGM/VGZ/GYM stay unseekable (a seek re-emulates for 5-12 s), as do multi-track HES and PSF
+
 ### Changed
 
 - Updated bundled `gme.dll` from libgme commit `1815b97` to release 0.6.6: crash and out-of-bounds fixes in the AY, GBS, VGM, SPC, HES, GYM and NSF parsers, plus Famicom Disk System NSF support; output on existing files is bit-identical

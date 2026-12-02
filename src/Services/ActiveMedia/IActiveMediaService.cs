@@ -27,7 +27,7 @@ namespace UniPlaySong.Services.ActiveMedia
         // Re-read the active source's position (called by the 1s poll timer while playing).
         void Poll();
 
-        // Whether the active source can seek right now: UPS music files, or Spotify. Not chiptunes or PSF. Cheap to read.
+        // Whether the active source can seek right now: UPS music files (chiptunes too, except Genesis and multi-track HES), or Spotify. Not PSF. Cheap to read.
         bool CanSeek { get; }
 
         // Jump to a point in the active song, 0-100 of its length. Ignored when the source can't seek.
