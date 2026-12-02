@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       notes:
-        description: 'Release notes (leave empty to list the commits since the last release)'
+        description: 'Release notes, one bullet per item: separate items with |, prefix New: / Fixed: / Improved: / Known issue: to group them (empty = commits since the last release)'
         required: false
         default: ''
       publish:
@@ -108,7 +108,15 @@ jobs:
             echo "Beta build for testing. Not a release: install over the current version, and report back on what you test."
             echo
             if [ -n "$NOTES" ]; then
-              printf '%s\n' "$NOTES"
+              # Every item is its own bullet, never a run-on paragraph. Items split on | (the Run workflow form is
+              # one line) or newlines; a "Fixed:"-style prefix files the item under that heading, in manifest order.
+              items="$(printf '%s\n' "$NOTES" | tr '|' '\n' | sed -E 's/^[[:space:]]*(-[[:space:]]+)?//; s/[[:space:]]+$//' | grep -v '^$' || true)"
+              for heading in "New" "Fixed" "Improved" "Known issue"; do
+                section="$(printf '%s\n' "$items" | { grep -iE "^${heading}:" || true; } | sed -E 's/^[^:]+:[[:space:]]*/- /')"
+                if [ -n "$section" ]; then printf '### %s\n\n%s\n\n' "$heading" "$section"; fi
+              done
+              other="$(printf '%s\n' "$items" | { grep -viE '^(New|Fixed|Improved|Known issue):' || true; } | sed 's/^/- /')"
+              if [ -n "$other" ]; then printf '%s\n\n' "$other"; fi
             else
               prev="$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)"
               # Only user-facing commits; ci/test/docs/chore titles mean nothing to a tester.
