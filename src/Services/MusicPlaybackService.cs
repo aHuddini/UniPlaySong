@@ -1021,6 +1021,11 @@ namespace UniPlaySong.Services
                 _currentGameId = game.Id.ToString();
                 _currentGame = game;
                 if (_isInRadioMode) { _isInRadioMode = false; _lastRadioSongPath = null; }
+                // A Manual pause paused UPS's own song (one from the Music Info Card), which stops here. Left in place it
+                // kept UPS "paused", and SpotifyControlService holds Spotify paused while UPS is: Spotify stopped and Play
+                // couldn't start it. Removed directly, not via RemovePauseSource, which would resume the outgoing song.
+                if (_activePauseSources.Remove(PauseSource.Manual))
+                    _fileLogger?.Debug("SpotifyRadioMode: dropped the Manual pause on the outgoing game song");
                 if ((_musicPlayer?.IsLoaded ?? false) || (_musicPlayer?.IsActive ?? false))
                 {
                     StopPreviewTimer();

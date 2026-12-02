@@ -210,6 +210,24 @@ namespace UniPlaySong.Tests.Services
             });
         }
 
+        // A song picked on the Music Info Card plays while Spotify Radio steps aside, and the card's pause pauses it. When
+        // the card hands back to Spotify that pause belonged to a song that is gone, yet it kept UPS "paused", which
+        // Spotify Radio reads as a reason to hold Spotify paused: Spotify stopped and Play could not start it.
+        [Test]
+        public void SpotifyRadioTakingOver_DropsAManualPauseLeftOnTheGameSong()
+        {
+            var player = new Mock<IMusicPlayer>();
+            player.SetupGet(p => p.IsLoaded).Returns(true);
+            var service = CreateService(player.Object);
+            service.MarkInitializationComplete();
+            service.AddPauseSourceImmediate(PauseSource.Manual);
+            var settings = new UniPlaySongSettings { RadioModeEnabled = true, RadioMusicSource = RadioMusicSource.Spotify };
+
+            service.PlayGameMusic(new Game("Chrono Trigger") { Id = Guid.NewGuid() }, settings);
+
+            Assert.IsFalse(service.HasPauseSource(PauseSource.Manual));
+        }
+
         // --- Seek ---
 
         private static Mock<IMusicPlayer> SeekablePlayer(bool canSeek = true, double? totalSeconds = 100)
@@ -233,7 +251,7 @@ namespace UniPlaySong.Tests.Services
             player.Verify(p => p.Seek(TimeSpan.FromSeconds(expected)), Times.Once);
         }
 
-        // Chiptunes, PSF and crossfades report CanSeek = false, and a song of unknown length can't be clamped;
+        // PSF, Genesis chiptunes and crossfades report CanSeek = false, and a song of unknown length can't be clamped;
         // either way the request must not reach the player at all.
         [TestCase(false, 100.0)]
         [TestCase(true, null)]

@@ -22,6 +22,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Fixed settings groups going out of reach in a short window: the rail now scrolls
 - Fixed toggling Calm Down (Aniki ReMake's Night Mode) changing the song: the resulting backend swap restarted the game's music, so Radio Mode made a new pick; the loaded song now carries over at its position
 - Fixed Now Playing naming the paused Spotify track while Spotify Radio stepped aside for a Music Info Card pick or a Details-view game song: display and transport now ask `IsSpotifyTheSource`, which excludes that yield
+- Fixed Radio Mode staying paused after closing the Music Info Card with its song paused: the card's Manual pause outlived the song and held Spotify paused; leaving the card, or Spotify taking over, now drops it
 
 ## [1.9.6] - 2026-11-29
 

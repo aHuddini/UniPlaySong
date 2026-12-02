@@ -2072,8 +2072,15 @@ namespace UniPlaySong
                 SeekTo = percent => _activeMediaService?.SeekTo(percent),
                 PlaySong = (game, path) => _playbackService?.PlaySong(game, path),
                 // Radio Mode (local or Spotify) yielded to the picked song until the card closes; the normal path then puts
-                // the radio back (a fresh radio pick, or Spotify resuming)
-                LeavePlayer = game => { if (game != null && _settings?.RadioModeEnabled == true) _playbackService?.PlayGameMusic(game, _settings); },
+                // the radio back (a fresh radio pick, or Spotify resuming). A pause made on the card paused the picked
+                // song, not the radio: dropped once the radio is back, so the fresh pick starts instead of loading paused.
+                // After PlayGameMusic, not before: removed first, it would resume the outgoing card song for a moment.
+                LeavePlayer = game =>
+                {
+                    if (game == null || _settings?.RadioModeEnabled != true || _playbackService == null) return;
+                    _playbackService.PlayGameMusic(game, _settings);
+                    _playbackService.RemovePauseSource(Models.PauseSource.Manual);
+                },
                 CalmDownOn = () => _settings?.CalmDownModeEnabled == true,
                 LiveEffectsOn = () => _settings?.LiveEffectsEnabled == true,
                 ToggleCalmDown = () => UpdateSettingsFromMenu(s => s.CalmDownModeEnabled = !s.CalmDownModeEnabled, "MusicInfoCard"),
