@@ -28,7 +28,7 @@ copies and the hashes below.
 |---|---:|---|---|---|
 | `UniPlaySong.dll` | 2,033,152 | Built here | This repository (`src/`) | MIT |
 | `SpotifyLoopback.dll` | 106,496 | Committed (first-party) | `src/Audio/Native/SpotifyLoopback.dll`, built from `native/SpotifyLoopback/` | MIT |
-| `gme.dll` | 226,304 | Committed | `src/Audio/Native/RetroChiptune/gme.dll` | LGPL-2.1-or-later |
+| `gme.dll` | 236,032 | Committed | `src/Audio/Native/RetroChiptune/gme.dll` | LGPL-2.1-or-later |
 | `SDL2.dll` | 2,531,840 | Committed | `lib/SDL2.dll` — see the sourcing warning below | zlib |
 | `SDL2_mixer.dll` | 306,688 | Committed | `lib/SDL2_mixer.dll` — see the sourcing warning below | zlib |
 | `z.dll` | 78,336 | Committed | `src/Audio/Native/RetroChiptune/z.dll` | zlib |
@@ -63,7 +63,7 @@ no source change. Its provenance is the commit it was built from.
 
 ```
 d2212dbf28f2553525d8aac5579914928a62a8896ccf6242182511170a7b6f34  FuzzySharp.dll
-187ab395972797f5629f4a9e61e88e75c31f6c5640776ca1b1bbc00f273f432a  gme.dll
+c88995fb44d8bc1a60656e3601fcdf4fe43ad7c97c82547f93598233ec432809  gme.dll
 37e643b9ef95d1fb21de79ad0b19825fc15aaaf43232c15e030e4c3bdba07714  HtmlAgilityPack.dll
 8b336f71d5db105d77ddd9d86a52f2c894843d81b0c5883d0cb22aec85eb808a  MaterialDesignColors.dll
 bbfdea24c6af2f8d9b57fdcf8873f136967c79c2a939c13427f46a27473326e3  MaterialDesignThemes.Wpf.dll
@@ -109,7 +109,7 @@ to a publisher. Four are compiled by the maintainer:
 | File | From | Reproduce |
 |---|---|---|
 | `SpotifyLoopback.dll` | `native/SpotifyLoopback/` (C++/WinRT, first-party) | `msbuild native/SpotifyLoopback/SpotifyLoopback.vcxproj /p:Configuration=Release /p:Platform=Win32` |
-| `gme.dll` | libgme @ `1815b97`, CMake, `GME_YM2612_EMU=Nuked` | [`features/CHIPTUNE_GME_DLL_BUILD.md`](features/CHIPTUNE_GME_DLL_BUILD.md); source at `lib/source/gme-source-1815b97.tar.gz` |
+| `gme.dll` | libgme `0.6.6`, CMake, `GME_YM2612_EMU=Nuked` | [`features/CHIPTUNE_GME_DLL_BUILD.md`](features/CHIPTUNE_GME_DLL_BUILD.md); source at `lib/source/libgme-0.6.6-src.tar.gz` |
 | `z.dll` | zlib @ tag `v1.3.2`, CMake, Win32 | [`RetroChiptune/DLL-README.md`](../../src/Audio/Native/RetroChiptune/DLL-README.md). No source archive is kept — zlib's licence does not require one. |
 | `psf.dll` | `native/psf/` (first-party bridges over ares @ `17813a3` and aopsf @ `f0371db`) | [`features/PSF_ENGINE_BUILD.md`](features/PSF_ENGINE_BUILD.md); `native/psf/build.cmd` |
 | `Visualizer/*` | renderer + bridge from `native/visualizer/` (first-party); projectM `v4.1.8` and GLEW 2.2.0 from `lib/source/` | [`features/VISUALIZER_ENGINE_BUILD.md`](features/VISUALIZER_ENGINE_BUILD.md); `native/visualizer/build_deps.cmd` then `build.cmd` |

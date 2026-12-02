@@ -121,6 +121,6 @@ Verified on the Breath of Fire IV set (59 tracks, standalone `.psf`).
 ## Implementation
 
 - Extensions registered in [Constants.cs](../../src/Common/Constants.cs)
-- Native DLLs: `gme.dll` (~221 KB, LGPL v2.1+), `z.dll` (~77 KB, zlib license), `psf.dll` (~185 KB, ISC + BSD-2) — all x86, stored in [`src/Audio/Native/RetroChiptune/`](../../src/Audio/Native/RetroChiptune/). Source pins and reproducible builds: [`CHIPTUNE_GME_DLL_BUILD.md`](features/CHIPTUNE_GME_DLL_BUILD.md), [`PSF_ENGINE_BUILD.md`](features/PSF_ENGINE_BUILD.md). Per-component license notices: [`NOTICES.txt`](../../NOTICES.txt).
+- Native DLLs: `gme.dll` (libgme 0.6.6, ~231 KB, LGPL v2.1+), `z.dll` (~77 KB, zlib license), `psf.dll` (~185 KB, ISC + BSD-2) — all x86, stored in [`src/Audio/Native/RetroChiptune/`](../../src/Audio/Native/RetroChiptune/). Source pins and reproducible builds: [`CHIPTUNE_GME_DLL_BUILD.md`](features/CHIPTUNE_GME_DLL_BUILD.md), [`PSF_ENGINE_BUILD.md`](features/PSF_ENGINE_BUILD.md). Per-component license notices: [`NOTICES.txt`](../../NOTICES.txt).
 
 See [POTENTIAL_ISSUES.md](../archive/POTENTIAL_ISSUES.md) (archived) for the GME 1.5x gain boost rollback info.

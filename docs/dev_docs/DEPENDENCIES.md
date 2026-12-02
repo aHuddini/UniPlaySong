@@ -139,12 +139,12 @@ Native DLLs power SDL2 audio playback, retro chiptune decoding (GME), and Spotif
 
 ### gme.dll (v1.4.0+)
 - **Purpose**: Game Music Emu — retro chiptune playback (`.vgm` Sega Genesis verified, `.nsf`/`.spc`/`.hes` verified working v1.4.3+; `.gbs`/`.kss`/`.sap`/`.ay` pipeline-ready)
-- **Version**: Built from `libgme/game-music-emu` at commit `1815b97e01e68b16a8f07daef8c71bd52f36d307` (last code commit before the 0.6.5 release tag)
+- **Version**: libgme **0.6.6** (release tag `0.6.6`, 2026-11-28), from the release's source archive; was commit `1815b97` (pre-0.6.5) until 1.9.7
 - **Architecture**: x86 (32-bit, required for Playnite's plugin host)
-- **Location**: `src/Audio/Native/RetroChiptune/gme.dll` (226,304 bytes) — folder name documents purpose. Note `lib/gme.dll` is a byte-identical **duplicate that does not ship**; the csproj copies the `RetroChiptune` one.
+- **Location**: `src/Audio/Native/RetroChiptune/gme.dll` (236,032 bytes) — folder name documents purpose
 - **Build**: Compiled via CMake with `GME_YM2612_EMU=Nuked` (LGPL-safe core, NOT MAME)
 - **Source repo**: [github.com/libgme/game-music-emu](https://github.com/libgme/game-music-emu)
-- **Source archive**: `lib/source/gme-source-1815b97.tar.gz` (committed in this repo for LGPL §6 compliance — guarantees source remains available even if upstream becomes unreachable). SHA-256: `db3aa7842fa8a7b738b8b04acb37327c3daedaa55dcb36a5096205f048b91cc9`.
+- **Source archive**: `lib/source/libgme-0.6.6-src.tar.gz` (committed in this repo for LGPL §6 compliance — guarantees source remains available even if upstream becomes unreachable). SHA-256: `e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7`.
 - **Reproduction**: Full build instructions in [`docs/dev_docs/features/CHIPTUNE_GME_DLL_BUILD.md`](features/CHIPTUNE_GME_DLL_BUILD.md).
 - **P/Invoke**: Defined in `Audio/GmeNative.cs`
 - **Implementation**: Used by `Audio/GmeReader.cs`
@@ -358,7 +358,7 @@ public bool ValidateFFmpegAvailable(string ffmpegPath)
 | System.ValueTuple | 4.5.0 | Tuple support |
 | SDL2.dll | 2.30.5 | Audio core |
 | SDL2_mixer.dll | 2.8.0 | Audio mixer |
-| gme.dll | main (post-0.6.4) | Retro chiptune decoder (v1.4.0+, x86) |
+| gme.dll | 0.6.6 | Retro chiptune decoder (v1.4.0+, x86) |
 | z.dll | 1.3.2 | zlib — VGZ decompression for GME (v1.4.0+, x86) |
 
 ### Version Compatibility

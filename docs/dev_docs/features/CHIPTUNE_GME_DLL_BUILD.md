@@ -7,11 +7,17 @@ UniPlaySong bundles the unmodified upstream `gme.dll` for retro chiptune playbac
 | Property | Value |
 |---|---|
 | Upstream repo | https://github.com/libgme/game-music-emu |
-| Pinned commit | `1815b97e01e68b16a8f07daef8c71bd52f36d307` |
-| Tarball (committed) | `lib/source/gme-source-1815b97.tar.gz` |
-| Tarball SHA-256 | `db3aa7842fa8a7b738b8b04acb37327c3daedaa55dcb36a5096205f048b91cc9` |
+| Pinned release | `0.6.6` (2026-11-28) |
+| Tarball (committed) | `lib/source/libgme-0.6.6-src.tar.gz` — the release's own source asset, unmodified |
+| Tarball SHA-256 | `e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7` |
+| `gme.dll` SHA-256 | `c88995fb44d8bc1a60656e3601fcdf4fe43ad7c97c82547f93598233ec432809` (236,032 bytes) |
 
 The tarball is committed alongside this repo so the source remains available to UPS users even if upstream becomes unreachable.
+
+**Upgrading:** before swapping the DLL, render a few seconds of every chiptune format through the old and the new one
+from a 32-bit process and compare. 1815b97 → 0.6.6 (2026-12-01) gave bit-identical output, lengths and render times on
+54 files (NSF, HES, VGM, VGZ, SPC), and kept every export plus `gme_sp2_type`. 0.6.6 also turned the reserved `i5` of
+`gme_info_t` into `isUtf8` at the same offset, so the struct layout `GmeNative.cs` reads is unchanged.
 
 ## Build Configuration
 
@@ -19,29 +25,33 @@ The tarball is committed alongside this repo so the source remains available to 
 |---|---|
 | Architecture | x86 (32-bit, required by Playnite) |
 | `GME_YM2612_EMU` | `Nuked` (LGPL-safe core, not the MAME variant) |
-| `BUILD_SHARED_LIBS` | `ON` |
-| Compiler | MSVC (Visual Studio 2019+ build tools) |
+| `BUILD_SHARED_LIBS` / `GME_BUILD_SHARED` | `ON` (static, examples and tests off) |
+| C runtime | Dynamic (`/MD`, CMake's default): imports `MSVCP140` / `VCRUNTIME140`, as every earlier build did |
+| zlib | Linked against the x86 `z.dll` shipped beside it (zlib 1.3.2, built per [DLL-README](../../../src/Audio/Native/RetroChiptune/DLL-README.md)) |
+| Compiler | MSVC (Visual Studio 2022 build tools) |
 
-Output: `gme.dll` (~221 KB) plus `z.dll` (zlib 1.3.2, ~77 KB) for `.vgz` decompression.
+Output: `gme.dll` (~231 KB) plus `z.dll` (zlib 1.3.2, ~77 KB) for `.vgz` decompression.
 
 ## Reproducing the Build
 
 ```powershell
 # 1. Verify the source tarball matches our pinned hash
-$expected = "db3aa7842fa8a7b738b8b04acb37327c3daedaa55dcb36a5096205f048b91cc9"
-$actual = (Get-FileHash -Algorithm SHA256 lib/source/gme-source-1815b97.tar.gz).Hash.ToLower()
+$expected = "e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7"
+$actual = (Get-FileHash -Algorithm SHA256 lib/source/libgme-0.6.6-src.tar.gz).Hash.ToLower()
 if ($actual -ne $expected) { throw "GME source tarball hash mismatch" }
 
 # 2. Extract
 mkdir -Force build/gme
-tar -xzf lib/source/gme-source-1815b97.tar.gz -C build/gme
-cd build/gme/game-music-emu-1815b97e01e68b16a8f07daef8c71bd52f36d307
+tar -xzf lib/source/libgme-0.6.6-src.tar.gz -C build/gme
+cd build/gme/libgme-0.6.6
 
-# 3. Configure + build (x86, Nuked YM2612)
-cmake -B build -A Win32 -DBUILD_SHARED_LIBS=ON -DGME_YM2612_EMU=Nuked
+# 3. Configure + build (x86, Nuked YM2612, linked to an x86 zlib install)
+cmake -B build -A Win32 -DBUILD_SHARED_LIBS=ON -DGME_BUILD_SHARED=ON -DGME_BUILD_STATIC=OFF `
+  -DGME_BUILD_EXAMPLES=OFF -DGME_BUILD_TESTING=OFF -DGME_YM2612_EMU=Nuked `
+  -DGME_ZLIB=ON -DZLIB_ROOT=C:/Projects/zlib-build/install-x86
 cmake --build build --config Release
 
-# 4. Output: build/gme/Release/gme.dll
+# 4. Output: build/gme/Release/gme.dll. Check: dumpbin /dependents lists z.dll, dumpbin /headers says 14C (x86).
 ```
 
 To use your rebuilt DLL: copy it over `src/Audio/Native/RetroChiptune/gme.dll`, rebuild UPS, repackage.

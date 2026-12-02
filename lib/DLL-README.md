@@ -20,7 +20,7 @@ Managed dependencies are restored from NuGet and must not be committed here; a t
 
 | Path | Contents |
 |---|---|
-| `source/` | `gme-source-1815b97.tar.gz` — corresponding source for `gme.dll`, kept for LGPL §6. Not shipped. |
+| `source/` | Corresponding source for the LGPL binaries, kept for LGPL §6, not shipped: `libgme-0.6.6-src.tar.gz` (`gme.dll`), `projectm-source-4.1.8.tar.gz` and `glew-source-2.2.0.tgz` (visualizer) |
 
 ## Native DLLs elsewhere
 

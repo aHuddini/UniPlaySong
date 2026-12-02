@@ -4,7 +4,7 @@ Scan reports for the three retro-music engines in `src/Audio/Native/RetroChiptun
 
 | File | What it is | SHA-256 | Scanned | Report |
 |---|---|---|---|---|
-| `gme.dll` | Game Music Emu (chiptune: `.vgm`, `.nsf`, `.spc`, `.hes`, …), built by the maintainer | `187ab395972797f5629f4a9e61e88e75c31f6c5640776ca1b1bbc00f273f432a` | 2026-09-13 | [VirusTotal](https://www.virustotal.com/gui/file/187ab395972797f5629f4a9e61e88e75c31f6c5640776ca1b1bbc00f273f432a) |
+| `gme.dll` | Game Music Emu 0.6.6 (chiptune: `.vgm`, `.nsf`, `.spc`, `.hes`, …), built by the maintainer | `c88995fb44d8bc1a60656e3601fcdf4fe43ad7c97c82547f93598233ec432809` | 2026-12-01 | [VirusTotal](https://www.virustotal.com/gui/file/c88995fb44d8bc1a60656e3601fcdf4fe43ad7c97c82547f93598233ec432809) |
 | `z.dll` | zlib 1.3.2 (`.vgz` decompression for gme.dll), built by the maintainer | `b1f8e01096a7a0585a7a3738e3f371e332d8de4ddd88d8dab1ab51dfd8432560` | 2026-09-13 | [VirusTotal](https://www.virustotal.com/gui/file/b1f8e01096a7a0585a7a3738e3f371e332d8de4ddd88d8dab1ab51dfd8432560) |
 | `psf.dll` | PlayStation PSF engine (`.psf`, `.minipsf`), first-party, built from `native/psf/` | `ddddfe7a7f87c87f29419f493d83ccf679bf9e1c276532a268a3687509f62875` | 2026-09-19 | [VirusTotal](https://www.virustotal.com/gui/file/ddddfe7a7f87c87f29419f493d83ccf679bf9e1c276532a268a3687509f62875) |
 

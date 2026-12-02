@@ -16,8 +16,8 @@ glew32.dll - all compiled by the maintainer (see "Music visualizer" below).
 
 Four were compiled by the maintainer rather than obtained as upstream builds:
 
-  gme.dll              libgme @ 1815b97, CMake, GME_YM2612_EMU=Nuked.
-                       Source: lib/source/gme-source-1815b97.tar.gz
+  gme.dll              libgme 0.6.6, CMake, GME_YM2612_EMU=Nuked.
+                       Source: lib/source/libgme-0.6.6-src.tar.gz
   z.dll                zlib @ tag v1.3.2, CMake, Win32
   psf.dll              first-party, from native/psf/ (ares cores + aopsf glue)
   SpotifyLoopback.dll  first-party, from native/SpotifyLoopback/
@@ -29,7 +29,7 @@ show current engine results and can be matched against your own copy:
     https://www.virustotal.com/gui/file/2244f2f9df8c61b66d3145aeaf69c9e10a959b94266c1e6dd2f747ec16993a28
 
   gme.dll
-    https://www.virustotal.com/gui/file/187ab395972797f5629f4a9e61e88e75c31f6c5640776ca1b1bbc00f273f432a
+    https://www.virustotal.com/gui/file/c88995fb44d8bc1a60656e3601fcdf4fe43ad7c97c82547f93598233ec432809
 
   z.dll
     https://www.virustotal.com/gui/file/b1f8e01096a7a0585a7a3738e3f371e332d8de4ddd88d8dab1ab51dfd8432560
@@ -58,8 +58,7 @@ Game Music Emu (gme.dll)
 Purpose:    Retro chiptune playback (.vgm, .vgz, .nsf, .spc, .hes, .gbs, .kss, .sap, .ay, etc.)
 License:    GNU Lesser General Public License v2.1 or later (LGPL-2.1-or-later)
 Upstream:   https://github.com/libgme/game-music-emu
-Pinned at:  commit 1815b97e01e68b16a8f07daef8c71bd52f36d307
-            (last code commit before the 0.6.5 release tag)
+Pinned at:  release 0.6.6 (tag 0.6.6, official source archive libgme-0.6.6-src.tar.gz)
 Linkage:    Dynamic — gme.dll is loaded via P/Invoke at runtime; it is NOT
             statically linked into UniPlaySong.dll. Recipients can replace
             this DLL with their own modified build of GME provided it
@@ -70,13 +69,13 @@ Source code availability (LGPL §6):
   The corresponding source code for the gme.dll bundled with this .pext is
   archived at:
 
-      lib/source/gme-source-1815b97.tar.gz
-      SHA-256: db3aa7842fa8a7b738b8b04acb37327c3daedaa55dcb36a5096205f048b91cc9
+      lib/source/libgme-0.6.6-src.tar.gz
+      SHA-256: e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7
 
   in the UniPlaySong source repository (https://github.com/aHuddini/UniPlaySong).
   The same source is available upstream at:
 
-      https://github.com/libgme/game-music-emu/tree/1815b97e01e68b16a8f07daef8c71bd52f36d307
+      https://github.com/libgme/game-music-emu/releases/tag/0.6.6
 
   Reproduction instructions are documented in docs/dev_docs/features/CHIPTUNE_GME_DLL_BUILD.md.
 
@@ -90,7 +89,7 @@ Written offer: Anyone who has received a UniPlaySong .pext containing this
 gme.dll may obtain the corresponding LGPL source by:
   (a) downloading the tarball above from the UniPlaySong repository, OR
   (b) cloning https://github.com/libgme/game-music-emu and checking out
-      commit 1815b97, OR
+      tag 0.6.6, OR
   (c) opening an issue at https://github.com/aHuddini/UniPlaySong/issues
       requesting the source archive.
 

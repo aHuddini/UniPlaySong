@@ -6,6 +6,10 @@ All notable changes to UniPlaySong will be documented in this file.
 
 ## [1.9.7] - Unreleased
 
+### Changed
+
+- Updated bundled `gme.dll` from libgme commit `1815b97` to release 0.6.6: crash and out-of-bounds fixes in the AY, GBS, VGM, SPC, HES, GYM and NSF parsers, plus Famicom Disk System NSF support; output on existing files is bit-identical
+
 ### Fixed
 
 - Fixed settings page tabs going out of reach in a narrow window: the strip was a `StackPanel`, which never wraps; a `WrapPanel` now flows tabs onto extra rows

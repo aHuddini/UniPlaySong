@@ -45,15 +45,17 @@ cmake .. -G "Visual Studio 17 2022" -A Win32 -DCMAKE_INSTALL_PREFIX=../install-x
 cmake --build . --config Release
 cmake --install . --config Release
 
-# GME (from C:/Projects/gme-build, main branch post-0.6.4)
+# GME 0.6.6 (from the extracted lib/source/libgme-0.6.6-src.tar.gz)
 mkdir build && cd build
 cmake .. -G "Visual Studio 17 2022" -A Win32 \
   -DGME_BUILD_SHARED=ON -DGME_BUILD_STATIC=OFF \
   -DGME_YM2612_EMU=Nuked \
   -DGME_BUILD_TESTING=OFF -DGME_BUILD_EXAMPLES=OFF \
-  -DCMAKE_PREFIX_PATH=C:/Projects/zlib-build/install-x86
+  -DGME_ZLIB=ON -DZLIB_ROOT=C:/Projects/zlib-build/install-x86
 cmake --build . --config Release
 ```
+
+Full pin, hashes and the upgrade check: [CHIPTUNE_GME_DLL_BUILD.md](../../../../docs/dev_docs/features/CHIPTUNE_GME_DLL_BUILD.md).
 
 ## Packaging Flow
 
