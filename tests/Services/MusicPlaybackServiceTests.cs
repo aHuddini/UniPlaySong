@@ -172,6 +172,44 @@ namespace UniPlaySong.Tests.Services
             Assert.IsTrue(service.HasPauseSource(PauseSource.Manual), "a pause the user set survives the swap");
         }
 
+        // Toggling Calm Down (a theme's Night Mode) on the SDL2 backend swaps to NAudio. The swap restarted the game's
+        // music instead, so Radio Mode jumped to a new track. The song now carries over at its position, paused if it was.
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ReplacePlayer_CarriesTheLoadedSongOverAtItsPosition(bool paused)
+        {
+            var fileService = new GameMusicFileService(_tempDir);
+            var game = new Game("Test Game") { Id = Guid.NewGuid() };
+            var dir = fileService.GetGameMusicDirectory(game);
+            Directory.CreateDirectory(dir);
+            var song = Path.Combine(dir, "a.mp3");
+            File.WriteAllBytes(song, new byte[] { 0 });
+
+            bool loaded = false; // nothing playing yet, so PlaySong starts the song directly instead of fading one out
+            var oldPlayer = new Mock<IMusicPlayer>();
+            oldPlayer.SetupGet(p => p.IsLoaded).Returns(() => loaded);
+            oldPlayer.SetupGet(p => p.IsActive).Returns(() => loaded);
+            oldPlayer.SetupGet(p => p.CanSeek).Returns(true);
+            oldPlayer.SetupGet(p => p.CurrentTime).Returns(TimeSpan.FromSeconds(42));
+            var newPlayer = new Mock<IMusicPlayer>();
+            var service = new MusicPlaybackService(oldPlayer.Object, fileService);
+            service.MarkInitializationComplete();
+            service.PlaySong(game, song);
+            loaded = true;
+            Assume.That(service.CurrentSongPath, Is.EqualTo(song), "setup: the song is playing before the swap");
+            if (paused) service.AddPauseSourceImmediate(PauseSource.Manual);
+
+            service.ReplacePlayer(newPlayer.Object);
+
+            Assert.Multiple(() =>
+            {
+                newPlayer.Verify(p => p.Load(song), Times.Once, "the same song, not a new pick");
+                newPlayer.Verify(p => p.Play(TimeSpan.FromSeconds(42)), Times.Once, "from where it was");
+                newPlayer.Verify(p => p.Pause(), paused ? Times.Once() : Times.Never());
+                Assert.AreEqual(song, service.CurrentSongPath);
+            });
+        }
+
         // --- Seek ---
 
         private static Mock<IMusicPlayer> SeekablePlayer(bool canSeek = true, double? totalSeconds = 100)

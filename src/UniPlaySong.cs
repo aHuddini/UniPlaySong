@@ -3435,44 +3435,31 @@ namespace UniPlaySong
 
         // Swaps the audio backend under the playback service, which lives for the whole session: everything that
         // holds it (coordinator, jingles, Spotify, media controls, dashboard, menus) keeps working, and its pause
-        // sources, radio state and volume carry over.
-        private void SwapPlayer(Action afterSwap)
+        // sources, radio state, volume and the loaded song carry over. The old player is disposed only after
+        // ReplacePlayer has read the song's position off it.
+        private void SwapPlayer(Action afterSwap = null)
         {
-            _playbackService?.Stop();
-
-            if (_currentMusicPlayer is Services.IAudioDeviceHolder oldHolder)
-                _audioDeviceRegistry?.Unregister(oldHolder); // or the registry keeps a dead holder
-            if (_currentMusicPlayer is IDisposable disposable)
-                disposable.Dispose();
-
+            var oldPlayer = _currentMusicPlayer;
             _currentMusicPlayer = CreateMusicPlayer();
+            _playbackService.ReplacePlayer(_currentMusicPlayer);
+
+            if (oldPlayer is Services.IAudioDeviceHolder oldHolder)
+                _audioDeviceRegistry?.Unregister(oldHolder); // or the registry keeps a dead holder
+            if (oldPlayer is IDisposable disposable)
+                disposable.Dispose();
             if (_currentMusicPlayer is Services.IAudioDeviceHolder newHolder)
                 _audioDeviceRegistry?.Register(newHolder); // the live player must be releasable
 
-            _playbackService.ReplacePlayer(_currentMusicPlayer);
             _fileLogger?.Debug($"Music player swapped (using: {(_isUsingLiveEffectsPlayer ? "NAudioMusicPlayer" : "SDL2/WPF")})");
-
-            afterSwap();
+            afterSwap?.Invoke();
         }
 
-        // Rebuilds the player when a setting changes which backend it needs, restarting the current game's music
-        // if it was playing.
+        // Rebuilds the player when a setting changes which backend it needs; the playing song carries on.
         private void RecreateMusicPlayerForLiveEffects()
         {
             try
             {
-                var currentGame = SelectedGames?.FirstOrDefault();
-                bool wasPlaying = _playbackService?.IsPlaying == true || _playbackService?.IsLoaded == true;
-                _fileLogger?.Debug($"Recreating music player: Game={currentGame?.Name ?? "null"}, WasPlaying={wasPlaying}");
-
-                SwapPlayer(() =>
-                {
-                    if (wasPlaying && currentGame != null && _coordinator.ShouldPlayMusic(currentGame))
-                    {
-                        _fileLogger?.Debug($"Restarting music for game: {currentGame.Name}");
-                        _playbackService.PlayGameMusic(currentGame, _settings, forceReload: false);
-                    }
-                });
+                SwapPlayer();
             }
             catch (Exception ex)
             {
@@ -3491,6 +3478,7 @@ namespace UniPlaySong
                 // Tear down the effects host first so an external source and the Spotify mute don't outlive the old
                 // backend (Shutdown is idempotent and cheap); re-evaluated against the new backend below.
                 _spotifyEffectsHost?.Shutdown();
+                _playbackService?.Stop(); // the chiptune is loaded fresh below, not carried over
 
                 SwapPlayer(() =>
                 {

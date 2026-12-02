@@ -324,13 +324,20 @@ namespace UniPlaySong.Services
             _previewTimer.Tick += OnPreviewTimerTick;
         }
 
-        // The caller stops playback and disposes the old player first; pause sources, radio state, volume
-        // and subscribers all carry over because the service itself stays.
+        // Swaps the backend; the caller disposes the old player afterwards. Pause sources, radio state, volume and
+        // subscribers carry over because the service itself stays, and so does the loaded song, at its position: a
+        // theme's Night Mode (Calm Down) toggle swaps backends, and restarting there meant a new Radio Mode pick.
         public void ReplacePlayer(IMusicPlayer player)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
 
+            var song = _musicPlayer.IsLoaded ? _currentSongPath : null;
+            // CanSeek is false for chiptunes (a GME seek blocks the UI thread) and mid-crossfade: those restart.
+            var position = _musicPlayer.CanSeek ? _musicPlayer.CurrentTime ?? TimeSpan.Zero : TimeSpan.Zero;
+
             Shutdown();
+            _musicPlayer.Stop();
+            _musicPlayer.Close();
             _musicPlayer.MediaEnded -= OnMediaEnded;
             if (_musicPlayer is NAudioMusicPlayer oldNaudio)
                 oldNaudio.CrossfadePromoted -= OnCrossfadePromoted;
@@ -338,6 +345,28 @@ namespace UniPlaySong.Services
 
             _musicPlayer = player;
             AttachPlayer();
+
+            if (song != null && File.Exists(song)) ResumeAfterSwap(song, position);
+        }
+
+        private void ResumeAfterSwap(string song, TimeSpan position)
+        {
+            _musicPlayer.Load(song);
+            _musicPlayer.Volume = 0;
+            _musicPlayer.Play(position);
+            MarkSongStart();
+            if (_isPaused)
+            {
+                // Same state an instant pause leaves, so removing the last source resumes through the fader
+                _listening?.Suspend();
+                _musicPlayer.Pause();
+                _fader.MarkPaused();
+            }
+            else
+            {
+                _fader.FadeIn();
+            }
+            _fileLogger?.Debug($"Backend swap: carried {Path.GetFileName(song)} over at {position:mm\\:ss}{(_isPaused ? " (paused)" : "")}");
         }
 
         private void AttachPlayer()

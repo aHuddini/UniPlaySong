@@ -12,6 +12,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Fixed Reset sitting under maximize/close in themes that draw caption buttons over content: it moved to the foot of the rail and names its group
 - Fixed the settings window opening partly off-screen on small or high-scaling displays: it now shrinks and moves to fit the monitor's work area
 - Fixed settings groups going out of reach in a short window: the rail now scrolls
+- Fixed toggling Calm Down (Aniki ReMake's Night Mode) changing the song: the resulting backend swap restarted the game's music, so Radio Mode made a new pick; the loaded song now carries over at its position
 
 ## [1.9.6] - 2026-11-29
 
