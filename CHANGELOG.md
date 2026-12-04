@@ -13,6 +13,7 @@ All notable changes to UniPlaySong will be documented in this file.
 ### Changed
 
 - Updated bundled `gme.dll` from libgme commit `1815b97` to release 0.6.6: crash and out-of-bounds fixes in the AY, GBS, VGM, SPC, HES, GYM and NSF parsers, plus Famicom Disk System NSF support; output on existing files is bit-identical
+- Changed Calm Down to keep the NAudio backend for the rest of the session once turned on; turning it off swapped back to SDL2, which restarted the song while the seek bar held its place
 
 ### Fixed
 

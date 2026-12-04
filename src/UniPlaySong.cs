@@ -133,6 +133,7 @@ namespace UniPlaySong
         private IMusicPlayer _currentMusicPlayer;
         private bool _isUsingLiveEffectsPlayer;
         private bool _needsNAudioForFormat; // True when current song requires NAudio (GME retro formats)
+        private bool _calmDownUsedThisSession; // latched: Calm Down off stays on NAudio, no swap back to SDL2
         private Services.JingleService _jingleService;
         private Services.AudioDeviceRegistry _audioDeviceRegistry;
         private Services.SleepCoordinator _sleepCoordinator;
@@ -3434,11 +3435,16 @@ namespace UniPlaySong
         // True when a feature needs the NAudio pipeline: SDL2 has no post-mixer hook for effects, Calm Down, the EQ,
         // the spectrum/peak taps or true crossfade, and can't play the GME retro formats. CalmDownOnIdle counts
         // because the processor has to exist before idle engages - swapping then would restart the song mid-idle.
-        private bool NeedsNAudio(UniPlaySongSettings s) =>
-            _needsNAudioForFormat
-            || (s != null && (s.LiveEffectsEnabled || s.CalmDownModeEnabled || s.CalmDownOnIdle || s.ShowSpectrumVisualizer
-                              || s.ShowPeakMeter || s.EnableTrueCrossfade || s.EqualizerEnabled
-                              || (s.VisualizerBeatRumble && IsFullscreen)));   // rumble hears the music through NAudio's output
+        // Calm Down latches for the session: a theme's Night Mode toggles it back and forth, and each swap back to SDL2
+        // restarted the song while the seek bar kept its place (owner, 2026-12-03; the P11 port is NAudio-only).
+        private bool NeedsNAudio(UniPlaySongSettings s)
+        {
+            if (s != null && (s.CalmDownModeEnabled || s.CalmDownOnIdle)) _calmDownUsedThisSession = true;
+            return _needsNAudioForFormat || _calmDownUsedThisSession
+                || (s != null && (s.LiveEffectsEnabled || s.ShowSpectrumVisualizer
+                                  || s.ShowPeakMeter || s.EnableTrueCrossfade || s.EqualizerEnabled
+                                  || (s.VisualizerBeatRumble && IsFullscreen)));   // rumble hears the music through NAudio's output
+        }
 
         // Swaps the audio backend under the playback service, which lives for the whole session: everything that
         // holds it (coordinator, jingles, Spotify, media controls, dashboard, menus) keeps working, and its pause
