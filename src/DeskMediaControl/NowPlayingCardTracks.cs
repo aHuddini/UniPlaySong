@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -77,20 +78,31 @@ namespace UniPlaySong.DeskMediaControl
     // the card only draws rows.
     public static class NowPlayingCardTracks
     {
+        // The line under the song title: the game the song belongs to, then the artist. A "Game - Track" file name
+        // gives the game as its artist, so an artist equal to the game shows once.
+        public static string Subtitle(string game, string artist)
+        {
+            game = game?.Trim();
+            artist = artist?.Trim();
+            if (string.IsNullOrEmpty(game)) return artist ?? string.Empty;
+            if (string.IsNullOrEmpty(artist) || string.Equals(game, artist, StringComparison.OrdinalIgnoreCase)) return game;
+            return game + " · " + artist;
+        }
+
         public static (NowPlayingCardContext Context, IReadOnlyList<NowPlayingCardTrack> Rows) Build(
             bool spotify, bool radio, bool defaultMusic, string currentPath, string currentTitle,
             IReadOnlyList<string> gameSongs, IReadOnlyList<RecentTrack> upNext, IReadOnlyList<RecentTrack> spotifyRecent,
-            string primaryPath = null)
+            string primaryPath = null, string currentGame = null)
         {
             // Spotify's history: what was heard, not something UniPlaySong can start
             if (spotify)
                 return (NowPlayingCardContext.SpotifyRecent,
                     (spotifyRecent ?? new RecentTrack[0]).Select(t => new NowPlayingCardTrack(t.Title, t.Artist, null, false, false)).ToList());
 
-            // Radio: the song that's on, then the queue (which never holds it)
+            // Radio: the song that's on, then the queue (which never holds it). Every row names its game, the playing one too.
             if (radio)
             {
-                var rows = new List<NowPlayingCardTrack> { new NowPlayingCardTrack(currentTitle, null, currentPath, true, false) };
+                var rows = new List<NowPlayingCardTrack> { new NowPlayingCardTrack(currentTitle, currentGame, currentPath, true, false) };
                 rows.AddRange((upNext ?? new RecentTrack[0]).Select(t => new NowPlayingCardTrack(t.Title, t.Artist, t.Key, false, true)));
                 return (NowPlayingCardContext.RadioUpNext, rows);
             }

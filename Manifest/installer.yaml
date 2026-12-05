@@ -10,6 +10,7 @@ Packages:
       - '[Fix] When using SDL2 audio engine, Calm Down (a theme''s Night Mode) no longer changes the song when toggled, in Radio Mode or not; the song carries on where it was.'
       - '[Fix] Spotify Radio: Now Playing shows the song you pick on the Music Info Card instead of the paused Spotify track.'
       - '[Fix] Radio Mode: pausing a song on the Music Info Card no longer leaves the radio stuck paused after the card closes.'
+      - '[Fix] Desktop hover card: the playing song shows its game name again, in Radio Mode too.'
       - '[Improved] Retro chiptunes: upgraded the Game Music Emu (libgme) engine to 0.6.6, fixing crashes on damaged or unusual NES, SNES, Game Boy, Genesis and PC Engine music files.'
   - Version: 1.9.6
     RequiredApiVersion: 6.16.0

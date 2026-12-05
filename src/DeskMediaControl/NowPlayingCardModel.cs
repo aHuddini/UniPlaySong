@@ -13,6 +13,7 @@ namespace UniPlaySong.DeskMediaControl
     internal sealed class NowPlayingCardHost
     {
         public Func<(string Title, string Artist, string ArtPath)> Song;
+        public Func<string> Game;                          // the game the playing song belongs to; null for Spotify and default music
         public Func<string> Rediscover;                    // radio favouring a game not played in a while: the line, or null
         public Func<ActiveMediaSnapshot> Snapshot;
         public Func<bool> CalmDownOn;
@@ -82,7 +83,7 @@ namespace UniPlaySong.DeskMediaControl
         public NowPlayingCardModel(NowPlayingCardHost host) => _host = host;
 
         public string Title { get; private set; }
-        public string Artist { get; private set; }
+        public string Subtitle { get; private set; }          // "Game · Artist", either part when only one is known
         public string Rediscover { get; private set; }        // "From X · not played in 2 years", or empty
         public ImageSource Banner { get; private set; }       // the art, heavily blurred
         public ImageSource BannerSharp { get; private set; }  // the art, lightly blurred, for the top of the progressive blur
@@ -139,8 +140,10 @@ namespace UniPlaySong.DeskMediaControl
         {
             var song = _host.Song?.Invoke() ?? default;
             Set(nameof(Title), Title = song.Title ?? string.Empty);
-            Set(nameof(Artist), Artist = song.Artist ?? string.Empty);
             Set(nameof(Rediscover), Rediscover = _host.Rediscover?.Invoke() ?? string.Empty);
+            // Radio's rediscover line already names the game; with no song there is nothing to name
+            var game = Rediscover.Length > 0 || string.IsNullOrEmpty(Title) ? null : _host.Game?.Invoke();
+            Set(nameof(Subtitle), Subtitle = NowPlayingCardTracks.Subtitle(game, song.Artist));
             // One picture drives the banner: the art faintly, and the tint from its two colours. The host hands the
             // game's own art for game music, so the banner changes with the game, not with each track.
             if (!string.Equals(song.ArtPath, _artPath, StringComparison.OrdinalIgnoreCase))

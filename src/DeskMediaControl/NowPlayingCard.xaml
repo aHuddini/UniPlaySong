@@ -242,7 +242,7 @@
             <Rectangle x:Name="Grain" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
         </Grid>
         <StackPanel>
-            <!-- Banner: song centred (title up to two lines, artist only when there is one), transport row below, then a
+            <!-- Banner: song centred (title up to two lines, then game and artist, whichever are known), transport row below, then a
                  clear gap above the progress edge. Its backdrop is the Backdrop above. -->
             <Grid x:Name="BannerArea" Background="Transparent" MouseRightButtonUp="Banner_RightClick">
             <Grid x:Name="BannerVeil" ClipToBounds="True">
@@ -267,7 +267,7 @@
                 <StackPanel Margin="14,12,14,13">
                     <TextBlock Style="{StaticResource CardText}" Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" LineHeight="18" LineStackingStrategy="BlockLineHeight"
                                TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" Margin="70,0"/>
-                    <TextBlock Text="{Binding Artist}" Opacity="0.75" LineHeight="16" LineStackingStrategy="BlockLineHeight"
+                    <TextBlock Text="{Binding Subtitle}" Opacity="0.75" LineHeight="16" LineStackingStrategy="BlockLineHeight"
                                TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="70,1,70,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource CardText}">

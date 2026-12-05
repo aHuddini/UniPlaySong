@@ -2575,7 +2575,7 @@ namespace UniPlaySong
                 IsSpotifyTheActiveMediaSource(), radio, _playbackService?.IsPlayingDefaultMusic == true,
                 _playbackService?.CurrentSongPath, _settings?.NowPlayingTitle, songs,
                 Services.RecentTracks.RadioUpNext.Items.ToList(), Services.RecentTracks.Spotify.Items.ToList(),
-                game == null ? null : _fileService?.GetPrimarySong(game));
+                game == null ? null : _fileService?.GetPrimarySong(game), NowPlayingCardGameName());
         }
 
         // The card's "Move to Recycle Bin" for a song of the playing game. The playing song is skipped first (the music
@@ -2601,6 +2601,16 @@ namespace UniPlaySong
 
         // The card's banner art: the game's background (or cover) while its music plays, so the banner matches what's
         // on screen and doesn't change from track to track; Spotify and default music keep the track's own art.
+        // The game the playing song belongs to, for the card's line under the title: Radio's song names its own game
+        private string NowPlayingCardGameName()
+        {
+            if (_playbackService == null || IsSpotifyTheActiveMediaSource()) return null;
+            // Radio plays through the default-music path, so its flag is set too: ask Radio first. A song outside the
+            // games folder (real default music) resolves to no game.
+            if (_playbackService.IsInRadioMode) return ResolveOwningGameFromPath(_playbackService.CurrentSongPath)?.Name;
+            return _playbackService.IsPlayingDefaultMusic ? null : _playbackService.CurrentGame?.Name;
+        }
+
         private string NowPlayingCardArt()
         {
             var game = _playbackService?.CurrentGame;
@@ -3161,6 +3171,7 @@ namespace UniPlaySong
                 _topPanelMediaControl.AttachCard(new DeskMediaControl.NowPlayingCardHost
                 {
                     Song = () => (_settings?.NowPlayingTitle, _settings?.NowPlayingArtist, NowPlayingCardArt()),
+                    Game = NowPlayingCardGameName,
                     Rediscover = () => RediscoverLine(_playbackService?.IsInRadioMode == true ? ResolveOwningGameFromPath(_playbackService.CurrentSongPath) : null),
                     Snapshot = () => _activeMediaService?.GetSnapshot(),
                     CalmDownOn = () => _settings?.CalmDownModeEnabled == true,
