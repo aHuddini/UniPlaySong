@@ -15,6 +15,7 @@ namespace UniPlaySong.Services
         private readonly JingleService _jingleService;
         private readonly System.Func<UniPlaySongSettings> _getSettings;
         private readonly System.Func<Spotify.SpotifyControlService> _getSpotify;
+        private readonly System.Action<string> _setThemeMusic; // the theme's music pick for the active theme; null clears it
         private const string NotificationPrefix = "UniPlaySong_ExtCtrl";
 
         // Debounce window for ControlUp's controller-detected event (see HandleControlUp).
@@ -38,7 +39,8 @@ namespace UniPlaySong.Services
             IPlayniteAPI api,
             JingleService jingleService = null,
             System.Func<UniPlaySongSettings> getSettings = null,
-            System.Func<Spotify.SpotifyControlService> getSpotify = null)
+            System.Func<Spotify.SpotifyControlService> getSpotify = null,
+            System.Action<string> setThemeMusic = null)
         {
             _playbackService = playbackService;
             _activeMedia = activeMedia;
@@ -46,6 +48,7 @@ namespace UniPlaySong.Services
             _jingleService = jingleService;
             _getSettings = getSettings;
             _getSpotify = getSpotify;
+            _setThemeMusic = setThemeMusic;
         }
 
         public void HandleCommand(PlayniteUriEventArgs args)
@@ -117,6 +120,17 @@ namespace UniPlaySong.Services
                     HandleVolume(args.Arguments);
                     break;
 
+                // A theme pack swapped its music (UPS_ThemePackBGAudio*.*): play it now instead of at the next play
+                case "reloadthememusic":
+                    _playbackService.ReloadThemeMusic();
+                    break;
+
+                // A theme's own music picker: thememusic/<url-encoded full path> plays that file as the active theme's
+                // music (Active Theme Music source), kept across restarts; thememusic/clear goes back to the theme's file.
+                case "thememusic":
+                    HandleThemeMusic(args.Arguments);
+                    break;
+
                 // Skip forward/back within the current song by a signed number of seconds: seek/10, seek/-10.
                 // Source-aware like next/previous (UPS music or Spotify); ignored when the song can't seek.
                 case "seek":
@@ -152,6 +166,30 @@ namespace UniPlaySong.Services
                     Notify($"Unknown command \"{command}\"");
                     break;
             }
+        }
+
+        private void HandleThemeMusic(string[] arguments)
+        {
+            if (arguments.Length < 2)
+            {
+                Notify("thememusic requires a file path or \"clear\"");
+                return;
+            }
+
+            // Playnite splits the URI on '/', so a path written with forward slashes arrives in pieces
+            var path = System.Uri.UnescapeDataString(string.Join("/", arguments, 1, arguments.Length - 1));
+            if (string.Equals(path, "clear", System.StringComparison.OrdinalIgnoreCase))
+            {
+                _setThemeMusic?.Invoke(null);
+                return;
+            }
+
+            if (!PlayniteThemeHelper.IsThemeMusicFile(path))
+            {
+                Notify($"thememusic: not an .mp3, .ogg, .wav or .flac file that exists: {path}");
+                return;
+            }
+            _setThemeMusic?.Invoke(path);
         }
 
         // The second URI segment as a number; invariant culture, so "-7.5" reads the same everywhere.

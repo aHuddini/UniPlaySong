@@ -34,6 +34,7 @@ theme developers integrating *with* UPS want [THEME_INTEGRATION_GUIDE.md](Theme%
 | Doc | Covers |
 |---|---|
 | [THEME_INTEGRATION_GUIDE.md](Theme%20Support/THEME_INTEGRATION_GUIDE.md) | The theme-developer contract: `UPS_MusicControl`, `{PluginSettings}` bindings, theme-shipped audio, external control URIs, unified media controls, now-playing data, seeking (seekable timelines, `UPS_SeekDisc`, seek URIs), recent tracks and Radio Mode's up-next list (`UPS_RadioUpNext`), Download Music dialog styles (`UPS_Dialog*`). Kept current — the canonical theme reference. |
+| [THEME_PACK_INTEGRATION_GUIDE.md](Theme%20Support/THEME_PACK_INTEGRATION_GUIDE.md) | For pack systems and theme plugins that change a theme's background music live: `UPS_ThemePackBGAudio*` files, the `thememusic` / `reloadthememusic` URIs, precedence, and what the user sees. |
 | [ACHIEVEMENT_SOUND_INTEGRATION.md](features/ACHIEVEMENT_SOUND_INTEGRATION.md) | The achievement/trophy unlock sound contract, rarity URIs, per-rarity resolution, and the v1.8.4 query API for extensions that want to play the sound themselves. |
 | [VISUALIZER_DYNAMIC_COLOR_ALGORITHM.md](features/VISUALIZER_DYNAMIC_COLOR_ALGORITHM.md) | Album-art colour extraction, brightness/saturation tuning, caching. |
 | [SESSION_TOGGLES_PLAN.md](roadmaps/SESSION_TOGGLES_PLAN.md) | Planned: buttons change settings for this session, the settings dialog and Fullscreen Quick Settings save; the theme-write leak it fixes. |
@@ -60,4 +61,4 @@ theme developers integrating *with* UPS want [THEME_INTEGRATION_GUIDE.md](Theme%
 
 ---
 
-**Last updated**: 2026-12-05 · **Covers**: v1.9.7
+**Last updated**: 2026-12-06 · **Covers**: v1.9.8

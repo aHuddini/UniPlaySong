@@ -17,6 +17,7 @@ How to wire your Playnite Fullscreen theme into UniPlaySong's music playback.
 | Switch the radio source (UPS pool ↔ Spotify) from Fullscreen | `SwitchRadioMode` bool via `{PluginSettings}` (v1.5.10+) |
 | Let Radio Mode keep playing during a game session instead of pausing | `RadioPlaysThroughGames` bool via `{PluginSettings}` (v1.7.0+) |
 | Ship a dedicated audio track that UPS plays as default music | `UPS_BackgroundAudio.mp3` in your theme's `audio/` folder (v1.5.2+) |
+| Swap that track live, no restart (theme packs, a music picker in your theme plugin) | `UPS_ThemePackBGAudio*` files or the `thememusic` URI (v1.9.8+) — see [Change the music live](THEME_PACK_INTEGRATION_GUIDE.md) |
 | Ship per-rarity achievement unlock sounds | `audio/Achievements/{rarity}.wav` in your theme's folder (v1.5.10+) |
 | Custom media-control buttons (play, pause, skip, volume) | `playnite://uniplaysong/...` URIs (v1.3.10+) |
 | Drop in a ready-made Now-Playing overlay, transport bar, or minimal play/skip control | `UPS_MediaControllerOverlay` / `UPS_MediaControllerBar` / `UPS_MediaControllerCompact` elements (v1.5.8+) |
@@ -605,16 +606,23 @@ YourTheme_GUID/
 
 ### What the user sees
 
-In Settings → Playback → Default Music Source → "Active Theme Music", UPS shows the live status of the user's current theme:
+In Settings → Library → Default Music → "The active theme's UPS audio file", UPS shows the live status of the user's current theme:
 
 | State | When |
 |---|---|
+| ♪ Replaced | Your picker's `thememusic` file or a pack's `UPS_ThemePackBGAudio*` plays instead (v1.9.8+) — the card names it, with **Use the theme's background music** (drops the pick on Save, or moves the pack files to the Recycle Bin) |
 | ✓ Ready | Your theme ships `UPS_BackgroundAudio.*` — plays out of the box |
 | ⚠ Can be created | Theme has `background.*` only — UPS offers a one-click button to make a UPS-named copy |
 | ✗ Unsupported | Theme has neither — user picks a different default music source |
 | ℹ Fullscreen only | User is in Desktop mode; option will apply when they switch to Fullscreen |
 
 **First-install bonus (v1.5.3+)**: when a user installs UPS for the first time, UPS automatically checks whether their active theme ships `UPS_BackgroundAudio` and picks it as the default music source if found. They don't have to dig into settings to discover the option.
+
+### Change the music live — theme packs and music pickers (v1.9.8+)
+
+A pack system or a theme plugin can replace `UPS_BackgroundAudio` while Playnite runs, no restart: by writing
+`audio/UPS_ThemePackBGAudio*` files, or by firing `playnite://uniplaysong/thememusic/<path>`. See
+[THEME_PACK_INTEGRATION_GUIDE.md](THEME_PACK_INTEGRATION_GUIDE.md).
 
 ### Login screen audio
 
@@ -662,6 +670,9 @@ For custom media control buttons embedded in your theme. Fire-and-forget — no 
 | Set Volume (0–100) | `playnite://uniplaysong/volume/50` |
 | Skip forward / back by N seconds (v1.9.0+) | `playnite://uniplaysong/seek/10`, `playnite://uniplaysong/seek/-10` |
 | Jump to a point, 0–100 % (v1.9.0+) | `playnite://uniplaysong/seekto/50` |
+| Set your theme's music to a file (v1.9.8+) — [details](THEME_PACK_INTEGRATION_GUIDE.md) | `playnite://uniplaysong/thememusic/<url-encoded full path>` |
+| Back to the theme's `UPS_BackgroundAudio` (v1.9.8+) | `playnite://uniplaysong/thememusic/clear` |
+| Re-check the theme's music now, after a pack wrote its file (v1.9.8+) | `playnite://uniplaysong/reloadthememusic` |
 
 **When to use which:**
 
@@ -1252,7 +1263,7 @@ For a brush, bind to an `Image` that already shows the art: `ImageSource="{Bindi
 
 | | |
 |---|---|
-| **UniPlaySong** | 1.1.9+ for `UPS_MusicControl`; 1.4.6+ for `{PluginSettings}`; 1.5.2+ for `UPS_BackgroundAudio`; 1.5.3+ for `UPS_MusicControl_PauseGamePlayDefault`; 1.5.7+ for live now-playing bindings (`NowPlayingTitle`/`NowPlayingArtist`/`NowPlayingAlbumArtPath`, plus Spotify-only `NowPlayingAlbum`/`NowPlayingGenre`/`NowPlayingDuration`); 1.5.7+ for the now-playing mini-player elements (UPS_NowPlayingMiniPlayer / UPS_NowPlayingMiniPlayerCompact); 1.5.8+ for the unified media controller elements (UPS_MediaControllerOverlay / UPS_MediaControllerBar / UPS_MediaControllerCompact), the `ActiveMedia*` data bindings, and the source-aware `playpausetoggle`/`next`/`previous`/`togglemute` URIs; 1.9.0+ for seeking (seekable `ActiveMediaProgress` timelines, two-way `Slider`, `seek`/`seekto` URIs, `UPS_SeekDisc`), `UPS_MediaControllerTransport`, `UPS_MusicPlayerControlVisual`, `UPS_MusicVisualStrip`, recent tracks (`UPS_SpotifyRecentTracks`/`UPS_GameRecentTracks`), `NowPlayingArtColor1`/`NowPlayingArtColor2`, and `UPS_MusicVisualControl`; 1.9.4+ for `UPS_Dialog*` styles; 1.9.5+ for `UPS_RadioUpNext` / `RadioUpNext` |
+| **UniPlaySong** | 1.1.9+ for `UPS_MusicControl`; 1.4.6+ for `{PluginSettings}`; 1.5.2+ for `UPS_BackgroundAudio`; 1.5.3+ for `UPS_MusicControl_PauseGamePlayDefault`; 1.5.7+ for live now-playing bindings (`NowPlayingTitle`/`NowPlayingArtist`/`NowPlayingAlbumArtPath`, plus Spotify-only `NowPlayingAlbum`/`NowPlayingGenre`/`NowPlayingDuration`); 1.5.7+ for the now-playing mini-player elements (UPS_NowPlayingMiniPlayer / UPS_NowPlayingMiniPlayerCompact); 1.5.8+ for the unified media controller elements (UPS_MediaControllerOverlay / UPS_MediaControllerBar / UPS_MediaControllerCompact), the `ActiveMedia*` data bindings, and the source-aware `playpausetoggle`/`next`/`previous`/`togglemute` URIs; 1.9.0+ for seeking (seekable `ActiveMediaProgress` timelines, two-way `Slider`, `seek`/`seekto` URIs, `UPS_SeekDisc`), `UPS_MediaControllerTransport`, `UPS_MusicPlayerControlVisual`, `UPS_MusicVisualStrip`, recent tracks (`UPS_SpotifyRecentTracks`/`UPS_GameRecentTracks`), `NowPlayingArtColor1`/`NowPlayingArtColor2`, and `UPS_MusicVisualControl`; 1.9.4+ for `UPS_Dialog*` styles; 1.9.5+ for `UPS_RadioUpNext` / `RadioUpNext`; 1.9.8+ for `UPS_ThemePackBGAudio*` and the `thememusic` / `reloadthememusic` URIs |
 | **Playnite** | 10.x and 11.x, Fullscreen and Desktop |
 | **PlayniteSound** | Coexists — both `Sounds_MusicControl` and `UPS_MusicControl` work in the same theme |
 | **ANIKI REMAKE** | Fully supported reference theme |

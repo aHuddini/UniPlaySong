@@ -115,6 +115,7 @@ namespace UniPlaySong.Common
             System.IO.Path.Combine(configPath, ExtraMetadataFolderName, ExtensionFolderName);
         public const string DefaultMusicFolderName = "DefaultMusic";
         public const string TrailerAudioCacheFolderName = "TrailerAudioCache";
+        public const string ThemeMusicCacheFolderName = "ThemeMusicCache";
 
         public const string PreservedOriginalsFolderName = "PreservedOriginals";
         public const string PlayniteFolderName = "Playnite";

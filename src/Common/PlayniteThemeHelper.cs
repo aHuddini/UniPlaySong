@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Playnite.SDK;
 
 namespace UniPlaySong.Common
@@ -37,6 +38,7 @@ namespace UniPlaySong.Common
     {
         private static readonly string[] SupportedExtensions = { ".mp3", ".ogg", ".wav", ".flac" };
         private const string UpsAudioBaseName = "UPS_BackgroundAudio";
+        public const string ThemePackAudioBaseName = "UPS_ThemePackBGAudio";
         private const string LegacyBackgroundBaseName = "background";
 
         // API reference for active theme lookup (set once during plugin init)
@@ -86,6 +88,111 @@ namespace UniPlaySong.Common
             _cachedThemeId = currentThemeId;
             _activeThemeUpsAudioPath = ScanForUpsAudioFile();
             return _activeThemeUpsAudioPath;
+        }
+
+        // Returns the theme pack music override, UPS_ThemePackBGAudio*.* in the active theme's audio folder, or null.
+        // Theme pack systems write it at runtime, so it is NOT cached: the theme ID stays the same while packs change.
+        public static string FindActiveThemePackAudioFile()
+        {
+            var audioDir = ActiveThemeAudioDirectory();
+            try
+            {
+                return audioDir == null ? null : FindNewestPackAudio(audioDir);
+            }
+            catch (Exception ex)
+            {
+                global::UniPlaySong.Common.GatedLogger.Get()?.Error(ex, "PlayniteThemeHelper: Error finding theme pack audio file");
+                return null;
+            }
+        }
+
+        // True for a file theme music can play: an existing file on a local drive with a theme-music extension.
+        // Guards playnite://uniplaysong/thememusic/<path>, which any program or link can fire. Everything that is not a
+        // plain local-drive path (UNC \\host\share, \\?\ device paths, mapped network drives) is refused BEFORE the
+        // file system is touched: even File.Exists on a UNC path opens an SMB connection that sends the user's NTLM
+        // credentials to that host.
+        public static bool IsThemeMusicFile(string path)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(path) || path.StartsWith(@"\\") || path.StartsWith("//"))
+                    return false;
+                if (Array.IndexOf(SupportedExtensions, Path.GetExtension(path).ToLowerInvariant()) < 0)
+                    return false;
+
+                // "C:\..." only: a drive letter, colon, separator - not relative, not drive-relative ("C:music.mp3").
+                // GetFullPath is then string work (no I/O) that folds "..".
+                if (path.Length < 3 || !char.IsLetter(path[0]) || path[1] != ':' || (path[2] != '\\' && path[2] != '/'))
+                    return false;
+                var full = Path.GetFullPath(path);
+                if (new DriveInfo(full.Substring(0, 1)).DriveType == DriveType.Network)
+                    return false;
+
+                return File.Exists(full);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException ||
+                                       ex is PathTooLongException || ex is System.Security.SecurityException)
+            {
+                return false; // illegal characters, "C:x:y", over-long paths
+            }
+        }
+
+        // The active theme's pick through playnite://uniplaysong/thememusic (settings' ThemeMusicOverrides, keyed by
+        // theme ID), or null when it has none or the file is gone. Shared by playback and the settings status.
+        public static string FindActiveThemePick(System.Collections.Generic.IDictionary<string, string> overrides)
+        {
+            var themeId = GetActiveFullscreenThemeId();
+            return themeId != null && overrides != null && overrides.TryGetValue(themeId, out var path) && IsThemeMusicFile(path)
+                ? path
+                : null;
+        }
+
+        // The active fullscreen theme's audio folder (it may not exist), or null when no theme resolves.
+        public static string ActiveThemeAudioDirectory()
+        {
+            try
+            {
+                var themeDir = ResolveActiveThemeDirectory();
+                return string.IsNullOrWhiteSpace(themeDir) ? null : Path.Combine(themeDir, "audio");
+            }
+            catch (Exception ex)
+            {
+                global::UniPlaySong.Common.GatedLogger.Get()?.Error(ex, "PlayniteThemeHelper: Error resolving the theme's audio folder");
+                return null;
+            }
+        }
+
+        // Any name starting UPS_ThemePackBGAudio (UPS_ThemePackBGAudio_Dreamcast.mp3), so a pack can add its own file
+        // instead of overwriting one UPS may be playing. Several present: the one that arrived last. File.Copy keeps the
+        // source's write time, so a file copied in today can carry an old one; its creation time is today.
+        public static string FindNewestPackAudio(string audioDir)
+        {
+            if (!Directory.Exists(audioDir)) return null;
+
+            string newest = null;
+            var newestArrival = DateTime.MinValue;
+            foreach (var file in PackAudioFiles(audioDir))
+            {
+                var created = File.GetCreationTimeUtc(file);
+                var written = File.GetLastWriteTimeUtc(file);
+                var arrival = created > written ? created : written;
+                if (newest == null || arrival > newestArrival)
+                {
+                    newest = file;
+                    newestArrival = arrival;
+                }
+            }
+            return newest;
+        }
+
+        // Every UPS_ThemePackBGAudio*.* audio file in audioDir (none when it doesn't exist). The settings page recycles
+        // them all to hand the theme its own music back: removing only the newest would surface an older one.
+        public static string[] PackAudioFiles(string audioDir)
+        {
+            if (!Directory.Exists(audioDir)) return new string[0];
+            return Directory.GetFiles(audioDir, ThemePackAudioBaseName + "*")
+                .Where(f => Array.IndexOf(SupportedExtensions, Path.GetExtension(f).ToLowerInvariant()) >= 0)
+                .ToArray();
         }
 
         // Invalidates the cached path so the next FindActiveThemeUpsAudioFile() re-scans.
@@ -320,7 +427,7 @@ namespace UniPlaySong.Common
         // Gets the active fullscreen theme ID from Playnite's config.
         // Tries reflection first (through the SDK wrapper's inner settings field),
         // falls back to reading fullscreenConfig.json directly.
-        private static string GetActiveFullscreenThemeId()
+        public static string GetActiveFullscreenThemeId()
         {
             // Approach 1: Reflect through FullscreenSettingsAPI -> inner FullscreenSettings.Theme
             try

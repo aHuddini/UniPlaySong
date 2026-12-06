@@ -135,6 +135,7 @@ namespace UniPlaySong
         private bool _needsNAudioForFormat; // True when current song requires NAudio (GME retro formats)
         private bool _calmDownUsedThisSession; // latched: Calm Down off stays on NAudio, no swap back to SDL2
         private Services.JingleService _jingleService;
+        private Services.ThemePackAudioWatcher _themePackWatcher; // exists only while theme music is the default source
         private Services.AudioDeviceRegistry _audioDeviceRegistry;
         private Services.SleepCoordinator _sleepCoordinator;
 
@@ -853,6 +854,10 @@ namespace UniPlaySong
             _spotifyAutoLauncher = new Services.Spotify.SpotifyAutoLauncher(_api, _fileLogger, () => _settings, () => _spotifyClient,
                 () => _spotifyControlService, () => IsFullscreen, () => _mainWindowHandle);
             _spotifyAutoLauncher.TryAutoLaunchSpotify();
+            UpdateThemePackWatcher(_settingsService?.Current ?? _settings);
+            // After every plugin's startup has run, so patches applied in their OnApplicationStarted are in place
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() => LogHarmonyPatches("startup")),
+                System.Windows.Threading.DispatcherPriority.ContextIdle);
 
             // Establish the Spotify effects state once at startup (Spotify may already be the active source with
             // effects/visualizer on). Idempotent — safe if nothing applies. Armed here (not earlier): settings-load
@@ -1151,12 +1156,15 @@ namespace UniPlaySong
             // was written while Playnite was closed - or a second Playnite process saved its own
             // older copy of fullscreenConfig.json over it on exit, which needs no plugin at all.
             _fileLogger?.Lifecycle($"Shutdown: Playnite BackgroundVolume = {(_fullscreenSettings?.BackgroundVolume ?? 1.0):F2}");
+            LogHarmonyPatches("shutdown"); // again, for patches a plugin applied later in the session
 
             _playbackService?.Stop();
             _api.UriHandler.RemoveSource("uniplaysong");
             _externalControlService = null;
             _dashboardPlaybackService?.Dispose();
             _jingleService?.Cleanup();
+            _themePackWatcher?.Dispose();
+            _themePackWatcher = null;
             _downloadManager?.Cleanup();
             _httpClient?.Dispose();
 
@@ -1701,6 +1709,60 @@ namespace UniPlaySong
         // Handles SettingsService settings changed events. Manages plugin-level concerns: volume updates,
         // media monitor, and PropertyChanged subscriptions. Coordinator subscribes directly to
         // SettingsService, so no manual UpdateSettings() needed.
+        // Other plugins' Harmony patches on UPS methods change how UPS behaves, so they go in the log ungated: a bug
+        // report from a patched UPS must say so. Nothing patched: one debug-only line.
+        private void LogHarmonyPatches(string when)
+        {
+            var patches = HarmonyPatchReport.PatchesOn(typeof(UniPlaySong).Assembly);
+            if (patches.Count == 0)
+            {
+                _fileLogger?.Info($"Harmony patches on UPS ({when}): none");
+                return;
+            }
+            _fileLogger?.Lifecycle($"Harmony patches on UPS ({when}): {patches.Count}");
+            foreach (var line in patches) _fileLogger?.Lifecycle("  " + line);
+        }
+
+        // playnite://uniplaysong/thememusic/<path> (null = clear): stores the pick for the active theme, saves, and
+        // plays it now if theme music is playing. Runs on the UI thread, where the URI handler is called.
+        private void SetThemeMusicOverride(string path)
+        {
+            var themeId = PlayniteThemeHelper.GetActiveFullscreenThemeId();
+            var settings = _settingsService?.Current ?? _settings;
+            if (themeId == null || settings == null) return;
+
+            if (path == null) settings.ThemeMusicOverrides.Remove(themeId);
+            else settings.ThemeMusicOverrides[themeId] = path;
+            SavePluginSettings(settings);
+            _fileLogger?.Info($"Theme music for {themeId}: {path ?? "(cleared, theme's own file)"}");
+            _playbackService?.ReloadThemeMusic();
+        }
+
+        // Watches the theme's audio folder for theme pack music only while default music is on and its source is Active
+        // Theme Music; any other setting disposes the watcher. Playnite applies a theme change at restart, so the folder
+        // is fixed for the session.
+        private void UpdateThemePackWatcher(UniPlaySongSettings settings)
+        {
+            if (_isShuttingDown) return;
+            if (settings?.EnableDefaultMusic != true || settings.DefaultMusicSourceOption != DefaultMusicSource.ActiveThemeMusic)
+            {
+                _themePackWatcher?.Dispose();
+                _themePackWatcher = null;
+                return;
+            }
+
+            if (_themePackWatcher == null)
+            {
+                _themePackWatcher = new Services.ThemePackAudioWatcher(() =>
+                    Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!_isShuttingDown) _playbackService?.ReloadThemeMusic();
+                    })));
+            }
+            _themePackWatcher.Watch(PlayniteThemeHelper.ActiveThemeAudioDirectory(),
+                PlayniteThemeHelper.ThemePackAudioBaseName + "*");
+        }
+
         private void OnSettingsServiceChanged(object sender, SettingsChangedEventArgs e)
         {
             // Stage the buffer for the NEXT device open. Usually that means a Playnite restart (the
@@ -2014,6 +2076,7 @@ namespace UniPlaySong
             // object starts with none of the live values, so the now-playing ones are published into it again.
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Settings)));
             _nowPlayingPublisher?.Republish();
+            UpdateThemePackWatcher(e.NewSettings);
 
             // Hand the new settings object to the consumers that CAPTURE it rather than reading it
             // live, or they go on using the previous one for the rest of the session.
@@ -2832,6 +2895,19 @@ namespace UniPlaySong
 
             _playbackService = new MusicPlaybackService(_currentMusicPlayer, _fileService, _fileLogger, _errorHandler, _trailerAudioService, _listeningTracker);
             _playbackService.SetDefaultSongPoolProvider(GetDefaultSongPool);
+            // Theme music, first match wins: the theme's pick through the thememusic URI, a theme pack's
+            // UPS_ThemePackBGAudio*.*, then the theme's own UPS_BackgroundAudio.*. Picks and pack files play from a
+            // copy, so a theme or pack can overwrite its file while it plays.
+            var themeMusicCopy = new Services.ThemeMusicCopy(Path.Combine(basePath, Constants.ThemeMusicCacheFolderName));
+            _playbackService.SetThemeMusicProvider(() =>
+            {
+                var picked = PlayniteThemeHelper.FindActiveThemePick((_settingsService?.Current ?? _settings)?.ThemeMusicOverrides);
+                if (picked != null) return themeMusicCopy.Refresh(picked);
+                var packAudio = PlayniteThemeHelper.FindActiveThemePackAudioFile();
+                return packAudio != null
+                    ? themeMusicCopy.Refresh(packAudio)
+                    : PlayniteThemeHelper.FindActiveThemeUpsAudioFile();
+            });
             _playbackService.OnRadioUpNextChanged += OnRadioUpNextChanged;
             _playbackService.SetFilterActiveProvider(() => IsAnyFilterActive());
             _playbackService.SetUserWarningHandler(_warnings.Show);
@@ -3047,7 +3123,7 @@ namespace UniPlaySong
             // (play/pause/stop/restart/volume) still go straight to _playbackService.
             _externalControlService = new Services.ExternalControlService(
                 _playbackService, _activeMediaService, _api, _jingleService, () => _settings,
-                () => _spotifyControlService);
+                () => _spotifyControlService, SetThemeMusicOverride);
 
             // 1s position poll — runs ONLY while there is active media and it is playing.
             _activeMediaPollTimer = new System.Windows.Threading.DispatcherTimer(

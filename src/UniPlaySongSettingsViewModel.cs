@@ -548,10 +548,48 @@ namespace UniPlaySong
             }
         }
 
-        // Per-state visibility flags so XAML DataTriggers can show the right panel
-        public bool IsActiveThemeReady => ActiveThemeStatus.Status == Common.ActiveThemeUpsStatus.Ready;
-        public bool IsActiveThemeCanBeCreated => ActiveThemeStatus.Status == Common.ActiveThemeUpsStatus.CanBeCreated;
-        public bool IsActiveThemeUnsupported => ActiveThemeStatus.Status == Common.ActiveThemeUpsStatus.Unsupported;
+        // Per-state visibility flags so XAML DataTriggers can show the right panel. A theme pick or pack music plays
+        // instead of UPS_BackgroundAudio, so its card replaces the first three.
+        public bool IsActiveThemeReady => ActiveThemeStatus.Status == Common.ActiveThemeUpsStatus.Ready && !HasThemeMusicOverride;
+        public bool IsActiveThemeCanBeCreated => ActiveThemeStatus.Status == Common.ActiveThemeUpsStatus.CanBeCreated && !HasThemeMusicOverride;
+        public bool IsActiveThemeUnsupported => ActiveThemeStatus.Status == Common.ActiveThemeUpsStatus.Unsupported && !HasThemeMusicOverride;
+
+        // What plays instead of UPS_BackgroundAudio.*, first match wins as in playback: the theme's pick through the
+        // thememusic URI, then a theme pack's UPS_ThemePackBGAudio*.*. Either can be left behind by an uninstalled theme
+        // plugin, so the card's button hands the theme its own music back: a pick is dropped from settings (applies on
+        // Save); pack files go to the Recycle Bin at once (restorable, and re-applying the pack copies them back).
+        private string _themeMusicPick;
+        private string _themeMusicPack;
+        public bool HasThemeMusicOverride => _themeMusicPick != null || _themeMusicPack != null;
+        public string ThemeMusicOverrideLabel => _themeMusicPick != null ? "Chosen in your theme: " : "From a theme pack: ";
+        public string ThemeMusicOverrideFileName => System.IO.Path.GetFileName(_themeMusicPick ?? _themeMusicPack ?? string.Empty);
+        public bool IsThemeMusicFromPack => _themeMusicPick == null && _themeMusicPack != null;
+
+        public ICommand ThemeMusicOverrideCommand => new Common.RelayCommand<object>(async (a) =>
+        {
+            if (_themeMusicPick != null)
+            {
+                // Into the dialog's settings: applies on Save and is undone by Cancel, like any other setting
+                var themeId = Common.PlayniteThemeHelper.GetActiveFullscreenThemeId();
+                var remaining = new Dictionary<string, string>(Settings.ThemeMusicOverrides);
+                if (themeId != null) remaining.Remove(themeId);
+                Settings.ThemeMusicOverrides = remaining;
+                RefreshActiveThemeStatus();
+            }
+            else if (_themeMusicPack != null)
+            {
+                // Every pack file, not just the playing one: removing only the newest would surface an older one
+                foreach (var file in Common.PlayniteThemeHelper.PackAudioFiles(System.IO.Path.GetDirectoryName(_themeMusicPack)))
+                    await Services.SongRecycler.RecycleAsync(file, false, null, m => Common.GatedLogger.Get()?.Warn(m));
+                RefreshActiveThemeStatus();
+            }
+        });
+
+        public ICommand OpenThemePackFileCommand => new Common.RelayCommand<object>((a) =>
+        {
+            if (_themeMusicPack != null)
+                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{_themeMusicPack}\"");
+        });
         public bool IsActiveThemeNotApplicable => ActiveThemeStatus.Status == Common.ActiveThemeUpsStatus.NotApplicable;
 
         // Result of the most recent copy attempt, surfaced inline below the button
@@ -575,6 +613,12 @@ namespace UniPlaySong
         {
             Common.PlayniteThemeHelper.InvalidateCache();
             _activeThemeStatus = null;
+            _themeMusicPick = Common.PlayniteThemeHelper.FindActiveThemePick(Settings?.ThemeMusicOverrides);
+            _themeMusicPack = Common.PlayniteThemeHelper.FindActiveThemePackAudioFile();
+            OnPropertyChanged(nameof(HasThemeMusicOverride));
+            OnPropertyChanged(nameof(ThemeMusicOverrideLabel));
+            OnPropertyChanged(nameof(ThemeMusicOverrideFileName));
+            OnPropertyChanged(nameof(IsThemeMusicFromPack));
             OnPropertyChanged(nameof(ActiveThemeStatus));
             OnPropertyChanged(nameof(IsActiveThemeReady));
             OnPropertyChanged(nameof(IsActiveThemeCanBeCreated));

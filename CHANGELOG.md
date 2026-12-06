@@ -4,6 +4,17 @@ All notable changes to UniPlaySong will be documented in this file.
 
 > **Release Availability Notice:** Due to the GitHub account suspension, release downloads prior to v1.3.3 are no longer available. Full changelog history is preserved below for reference.
 
+## [1.9.8] - Unreleased
+
+### Added
+
+- Added theme pack music: any `UPS_ThemePackBGAudio*.*` in the active theme's `audio/` folder replaces `UPS_BackgroundAudio.*`; the newest arrival wins, played from a private copy (`ThemeMusicCopy`) so packs can overwrite it mid-song
+- Added `ThemePackAudioWatcher` on the active theme's `audio/` folder, alive only while Active Theme Music is the default source, so a pack's music swap crossfades in within half a second
+- Added the `thememusic/<path>`, `thememusic/clear` and `reloadthememusic` URIs: a theme plugin's music pick, saved per Fullscreen theme (`ThemeMusicOverrides`), local-drive audio files only
+- Added a card under Active Theme Music naming a theme pick or pack music in effect, with "Use the theme's background music" (drops the pick, or recycles the pack files)
+- Added a log of other plugins' Harmony patches on UPS methods (`HarmonyPatchReport`), written at startup and shutdown, ungated when any exist
+- Added [THEME_PACK_INTEGRATION_GUIDE.md](docs/dev_docs/Theme%20Support/THEME_PACK_INTEGRATION_GUIDE.md) for pack systems and theme plugins
+
 ## [1.9.7] - 2026-12-05
 
 ### Added

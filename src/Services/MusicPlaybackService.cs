@@ -68,6 +68,7 @@ namespace UniPlaySong.Services
 
         // Provider for pool-based default music sources (CustomFolder, RandomGame, CustomRotation)
         private Func<DefaultMusicSource, UniPlaySongSettings, List<string>> _defaultSongPoolProvider;
+        private Func<string> _themeMusicProvider; // ActiveThemeMusic: theme pack override, else the theme's file (null when none)
 
         // Provider that returns true when a Playnite filter preset is active (for Filter Mode)
         private Func<bool> _filterActiveProvider;
@@ -703,11 +704,9 @@ namespace UniPlaySong.Services
                     return false;
 #pragma warning restore CS0618
 
+                // ActiveThemeMusic may play a theme pack's copy (ThemeMusicCopy) instead of the theme's file, so it is
+                // tracked like the trailer audio: the play case records the path in _lastDefaultMusicPath.
                 case DefaultMusicSource.ActiveThemeMusic:
-                    var activeThemePath = Common.PlayniteThemeHelper.FindActiveThemeUpsAudioFile();
-                    return !string.IsNullOrWhiteSpace(activeThemePath) &&
-                           string.Equals(path, activeThemePath, StringComparison.OrdinalIgnoreCase);
-
                 case DefaultMusicSource.DeferToTrailerAudio:
                     // The extracted trailer-audio file is tracked via _lastDefaultMusicPath when
                     // the play case adds it (same as the other pool sources). This also covers the
@@ -1267,10 +1266,17 @@ namespace UniPlaySong.Services
                             break;
 
                         case DefaultMusicSource.ActiveThemeMusic:
-                            var themeMusicPath = Common.PlayniteThemeHelper.FindActiveThemeUpsAudioFile();
+                            // A theme pack's music if one is applied, else the theme's own; re-checked on every play. A pack
+                            // that swapped its music gives a new copy path, which plays as a new song (crossfade, from 0:00).
+                            var themeMusicPath = _themeMusicProvider?.Invoke();
                             if (!string.IsNullOrWhiteSpace(themeMusicPath) && File.Exists(themeMusicPath))
                             {
                                 _fileLogger?.Info($"No game music for {game.Name}, using active theme UPS audio: {Path.GetFileName(themeMusicPath)}");
+                                if (_lastDefaultMusicPath != null &&
+                                    !string.Equals(_lastDefaultMusicPath, themeMusicPath, StringComparison.OrdinalIgnoreCase))
+                                    _defaultMusicPausedOnTime = default;
+                                // Before songs.Add, so IsDefaultMusicPath() recognizes it downstream
+                                _lastDefaultMusicPath = themeMusicPath;
                                 songs.Add(themeMusicPath);
                             }
                             else
@@ -2197,6 +2203,23 @@ namespace UniPlaySong.Services
         public void SetDefaultSongPoolProvider(Func<DefaultMusicSource, UniPlaySongSettings, List<string>> provider)
         {
             _defaultSongPoolProvider = provider;
+        }
+
+        public void SetThemeMusicProvider(Func<string> provider)
+        {
+            _themeMusicProvider = provider;
+        }
+
+        // Theme-fired (playnite://uniplaysong/reloadthememusic) after a theme pack swaps its music.
+        // Only acts while theme music is the default music playing now; otherwise the next play picks it up.
+        public void ReloadThemeMusic()
+        {
+            var settings = _currentSettings;
+            if (!_isPlayingDefaultMusic || _currentGame == null ||
+                settings?.DefaultMusicSourceOption != DefaultMusicSource.ActiveThemeMusic)
+                return;
+            _fileLogger?.Info("ReloadThemeMusic: re-checking the theme's music");
+            PlayGameMusic(_currentGame, settings);
         }
 
         public void SetFilterActiveProvider(Func<bool> provider)

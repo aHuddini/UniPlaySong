@@ -435,6 +435,7 @@ namespace UniPlaySong.Services
             nameof(UniPlaySongSettings.ActiveMediaSourceName),
             nameof(UniPlaySongSettings.ActiveMediaVolume),
             nameof(UniPlaySongSettings.ActiveQuickStartProfile),
+            nameof(UniPlaySongSettings.ThemeMusicOverrides),     // set by themes through the thememusic URI, not by the user
             nameof(UniPlaySongSettings.BundledPresetMigrated),
             nameof(UniPlaySongSettings.ExternalAudioResumeDelayMigrated),
             nameof(UniPlaySongSettings.DefaultMusicStateMigrated),

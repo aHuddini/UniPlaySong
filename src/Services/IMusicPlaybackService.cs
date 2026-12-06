@@ -62,6 +62,12 @@ namespace UniPlaySong.Services
         // Sets a provider for pool-based default music sources (CustomFolder, RandomGame, CustomRotation)
         void SetDefaultSongPoolProvider(System.Func<DefaultMusicSource, UniPlaySongSettings, System.Collections.Generic.List<string>> provider);
 
+        // Sets a provider for the ActiveThemeMusic source: a theme pack's music, else the theme's own
+        void SetThemeMusicProvider(System.Func<string> provider);
+
+        // Re-checks the theme's music now, when theme music is playing (theme packs fire this after a swap)
+        void ReloadThemeMusic();
+
         // Sets a provider that returns true when a Playnite filter preset is currently active (for Filter Mode)
         void SetFilterActiveProvider(System.Func<bool> provider);
         void SetUserWarningHandler(System.Action<string, string> handler);

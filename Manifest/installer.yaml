@@ -5,7 +5,8 @@ Packages:
     ReleaseDate: 2026-12-06
     PackageUrl: 'https://github.com/aHuddini/UniPlaySong/releases/download/1.9.8/UniPlaySong-1_9_8.pext'
     Changelog:
-      - '[New] Placeholder: 1.9.8 changes go here.'
+      - '[New] Theme packs and theme plugins can change your theme''s background music live, no restart.'
+      - '[New] Default Music: the active theme option shows which theme pick or pack music is playing, with one click back to the theme''s own.'
   - Version: 1.9.7
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-05

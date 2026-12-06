@@ -1714,6 +1714,7 @@ namespace UniPlaySong
         private List<Guid> gamePropFilterGenreIds = new List<Guid>();
         private List<Guid> gamePropFilterSourceIds = new List<Guid>();
         private DefaultMusicSource defaultMusicSourceOption = DefaultMusicSource.BundledPreset;
+        private Dictionary<string, string> themeMusicOverrides = new Dictionary<string, string>(); // fullscreen theme ID -> music file
         private double trailerAudioDelaySeconds = 0;
         private string selectedBundledPreset = "tunetank-dark-ambient-soundscape-music.mp3"; // Filename of selected bundled preset
         private bool bundledPresetMigrated = false; // One-time migration flag for the bundled preset feature
@@ -2017,6 +2018,17 @@ namespace UniPlaySong
         {
             get => radioPlaysThroughGames;
             set { radioPlaysThroughGames = value; OnPropertyChanged(); }
+        }
+
+        // Music a theme picked through playnite://uniplaysong/thememusic/<path>, per fullscreen theme ID: plays instead of
+        // the theme's UPS_BackgroundAudio.* while that theme is active and the source is Active Theme Music. Keyed by
+        // theme so a pick never follows the user to another theme.
+        // Replace: Newtonsoft would otherwise merge the stored entries into this one on every load.
+        [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        public Dictionary<string, string> ThemeMusicOverrides
+        {
+            get => themeMusicOverrides;
+            set { themeMusicOverrides = value ?? new Dictionary<string, string>(); OnPropertyChanged(); }
         }
 
         // Which default music source to use: CustomFile, BundledPreset, CustomFolder, etc.

@@ -111,6 +111,25 @@
                     <TextBlock Style="{StaticResource UpsHintFlush}" Margin="0,0,0,6"
                                Text="Plays UPS_BackgroundAudio.{mp3,ogg,wav,flac} from the active Fullscreen theme's audio folder."/>
 
+                    <!-- State E: the theme's pick (thememusic URI) or a theme pack's music plays instead -->
+                    <Border Style="{StaticResource UpsCardGood}"
+                            Visibility="{Binding HasThemeMusicOverride, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource UpsBody}" Margin="0">
+                                <Run Text="{Binding ThemeMusicOverrideLabel, Mode=OneWay}"/><Run Text="{Binding ThemeMusicOverrideFileName, Mode=OneWay}" FontWeight="SemiBold"/>
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Style="{StaticResource UpsButton}"
+                                        Content="Use the theme's background music"
+                                        Command="{Binding ThemeMusicOverrideCommand}"/>
+                                <Button Style="{StaticResource UpsButton}" Margin="8,0,0,0"
+                                        Content="Open file location"
+                                        Command="{Binding OpenThemePackFileCommand}"
+                                        Visibility="{Binding IsThemeMusicFromPack, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
                     <!-- State A: ready -->
                     <Border Style="{StaticResource UpsCardGood}"
                             Visibility="{Binding IsActiveThemeReady, Converter={StaticResource BooleanToVisibilityConverter}}">

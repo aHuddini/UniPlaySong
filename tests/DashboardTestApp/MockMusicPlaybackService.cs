@@ -77,6 +77,8 @@ namespace DashboardTestApp
         public void SetVolumeMultiplier(double multiplier) { }
         public void SetIdleVolumeMultiplier(double multiplier) { }
         public void SetDefaultSongPoolProvider(Func<global::UniPlaySong.DefaultMusicSource, global::UniPlaySong.UniPlaySongSettings, List<string>> provider) { }
+        public void SetThemeMusicProvider(Func<string> provider) { }
+        public void ReloadThemeMusic() { }
         public void SetFilterActiveProvider(Func<bool> provider) { }
 
         public void SetUserWarningHandler(System.Action<string, string> handler) { }
