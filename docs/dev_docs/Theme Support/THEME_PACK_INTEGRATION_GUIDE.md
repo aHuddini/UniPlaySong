@@ -52,7 +52,7 @@ System.Diagnostics.Process.Start("playnite://uniplaysong/thememusic/clear");
 
 - Plays the file as the theme's music, crossfading now if theme music is playing; otherwise at the next play.
 - **Kept across restarts, per Fullscreen theme:** fire it once per pick, not on every startup. A pick never follows the user to another theme.
-- **Accepted:** an existing file on a local drive (`C:\...`) ending `.mp3`, `.ogg`, `.wav` or `.flac`. Network and device paths are refused. A refused URI shows a Playnite notification and changes nothing.
+- **Accepted:** an existing file inside Playnite's data folder (for example your plugin's `ExtensionsData` folder or the theme's folder) ending `.mp3`, `.ogg`, `.wav` or `.flac`. Files elsewhere (Downloads, Temp, network or device paths) are refused. A refused URI shows a Playnite notification and changes nothing.
 
 ## URIs
 
@@ -69,11 +69,13 @@ Under the source in UPS's settings, a card names the file in effect: **"Chosen i
 Save); for pack files it moves every `UPS_ThemePackBGAudio*` to the Recycle Bin, and **Open file location** shows
 them. This is the user's way out when a pack system or plugin is uninstalled and leaves its music behind.
 
-## Please don't patch UPS
+## Caveat: Harmony patches
 
-Don't patch UPS methods with Harmony or call its internals by reflection. They change between releases, so such
-a patch breaks without warning, and UPS writes every Harmony patch on its methods to `UniPlaySong.log` so user
-bug reports show it. The file names and URIs above are the supported route and stay stable.
+> **Warning:** A Harmony patch on UPS methods can work today and break your theme after a UPS update. Method names,
+> signatures and the theme-music flow change between releases without notice, and a broken patch fails silently or
+> plays the wrong track. Prefer the file names and URIs above: they are the supported route and stay stable. If you
+> patch anyway, test against each UPS release; UPS writes every Harmony patch on its methods to `UniPlaySong.log`,
+> so user bug reports show it.
 
 ## Checklist
 

@@ -31,7 +31,21 @@ namespace UniPlaySong.Tests.Services
         }
 
         [TearDown]
-        public void TearDown() => Directory.Delete(_root, recursive: true);
+        public void TearDown()
+        {
+            PlayniteThemeHelper.Initialize(null);
+            Directory.Delete(_root, recursive: true);
+        }
+
+        // thememusic only accepts files inside Playnite's data folder; the test folder stands in for it
+        private void UseRootAsPlayniteData()
+        {
+            var paths = new Mock<IPlaynitePathsAPI>();
+            paths.SetupGet(p => p.ConfigurationPath).Returns(_root);
+            var api = new Mock<IPlayniteAPI>();
+            api.SetupGet(a => a.Paths).Returns(paths.Object);
+            PlayniteThemeHelper.Initialize(api.Object);
+        }
 
         private string[] CacheFiles() => Directory.GetFiles(Path.Combine(_root, "cache"));
 
@@ -110,6 +124,7 @@ namespace UniPlaySong.Tests.Services
 
         private (ExternalControlService Service, System.Collections.Generic.List<string> Picks, Mock<INotificationsAPI> Notifications) ThemeMusicUri()
         {
+            UseRootAsPlayniteData();
             var picks = new System.Collections.Generic.List<string>();
             var notifications = new Mock<INotificationsAPI>();
             var api = new Mock<IPlayniteAPI>();
@@ -139,14 +154,19 @@ namespace UniPlaySong.Tests.Services
             var (service, picks, notifications) = ThemeMusicUri();
             var text = Path.Combine(_root, "notes.txt");
             File.WriteAllText(text, "x");
+            // A real audio file outside Playnite's data, like one a browser just saved to Downloads
+            var outside = Path.Combine(Path.GetTempPath(), "UPS_ThemeMusicOutside_" + Path.GetRandomFileName() + ".mp3");
+            File.WriteAllBytes(outside, new byte[] { 1, 2, 3 });
 
             service.HandleCommand(new PlayniteUriEventArgs { Arguments = new[] { "thememusic" } });
             service.HandleCommand(new PlayniteUriEventArgs { Arguments = new[] { "thememusic", System.Uri.EscapeDataString(Path.Combine(_root, "gone.mp3")) } });
             service.HandleCommand(new PlayniteUriEventArgs { Arguments = new[] { "thememusic", "UPS_ThemePackBGAudio.mp3" } });
             service.HandleCommand(new PlayniteUriEventArgs { Arguments = new[] { "thememusic", System.Uri.EscapeDataString(text) } });
+            service.HandleCommand(new PlayniteUriEventArgs { Arguments = new[] { "thememusic", System.Uri.EscapeDataString(outside) } });
+            File.Delete(outside);
 
             Assert.That(picks, Is.Empty);
-            notifications.Verify(n => n.Add(It.IsAny<NotificationMessage>()), Times.Exactly(4));
+            notifications.Verify(n => n.Add(It.IsAny<NotificationMessage>()), Times.Exactly(5));
         }
 
         // File.Exists on a UNC path opens an SMB connection that sends the user's NTLM credentials, so these must be

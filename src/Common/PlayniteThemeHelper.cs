@@ -106,11 +106,14 @@ namespace UniPlaySong.Common
             }
         }
 
-        // True for a file theme music can play: an existing file on a local drive with a theme-music extension.
-        // Guards playnite://uniplaysong/thememusic/<path>, which any program or link can fire. Everything that is not a
-        // plain local-drive path (UNC \\host\share, \\?\ device paths, mapped network drives) is refused BEFORE the
-        // file system is touched: even File.Exists on a UNC path opens an SMB connection that sends the user's NTLM
-        // credentials to that host.
+        // True for a file theme music can play: an existing file with a theme-music extension inside Playnite's own data
+        // (a plugin's ExtensionsData folder, a theme folder). Guards playnite://uniplaysong/thememusic/<path>, which any
+        // program or web link can fire, and whose pick is saved and replayed every session:
+        // - Outside Playnite's data is refused, so a link can't make UPS's native decoders parse a file a browser just
+        //   dropped into Downloads or Temp. Theme plugins keep their tracks in their own data folder anyway.
+        // - Everything that is not a plain local-drive path (UNC \\host\share, \\?\ device paths, mapped network drives)
+        //   is refused BEFORE the file system is touched: even File.Exists on a UNC path opens an SMB connection that
+        //   sends the user's NTLM credentials to that host.
         public static bool IsThemeMusicFile(string path)
         {
             try
@@ -125,6 +128,8 @@ namespace UniPlaySong.Common
                 if (path.Length < 3 || !char.IsLetter(path[0]) || path[1] != ':' || (path[2] != '\\' && path[2] != '/'))
                     return false;
                 var full = Path.GetFullPath(path);
+                if (!GetPlayniteDataRoots().Any(root => IsInside(full, root)))
+                    return false;
                 if (new DriveInfo(full.Substring(0, 1)).DriveType == DriveType.Network)
                     return false;
 
@@ -135,6 +140,14 @@ namespace UniPlaySong.Common
             {
                 return false; // illegal characters, "C:x:y", over-long paths
             }
+        }
+
+        // fullPath (already GetFullPath'd) lies under folder, compared on whole folder names: "Playnite2" is not inside "Playnite"
+        private static bool IsInside(string fullPath, string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder)) return false;
+            var prefix = Path.GetFullPath(folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+            return fullPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
         }
 
         // The active theme's pick through playnite://uniplaysong/thememusic (settings' ThemeMusicOverrides, keyed by
