@@ -69,7 +69,7 @@ Under the source in UPS's settings, a card names the file in effect: **"Chosen i
 Save); for pack files it moves every `UPS_ThemePackBGAudio*` to the Recycle Bin, and **Open file location** shows
 them. This is the user's way out when a pack system or plugin is uninstalled and leaves its music behind.
 
-## Caveat: Harmony patches
+## A note on Harmony patches
 
 > **Warning:** A Harmony patch on UPS methods can work today and break your theme after a UPS update. Method names,
 > signatures and the theme-music flow change between releases without notice, and a broken patch fails silently or
