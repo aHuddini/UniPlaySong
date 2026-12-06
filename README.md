@@ -120,26 +120,7 @@ Download or update directly from the Playnite add-on database, or browse Generic
 
 ## 🎮 Usage & Settings
 
-### Getting started
-1. Install yt-dlp, Deno, and FFmpeg (see Requirements above)
-2. Open the **Quick Start** tab and pick how you want music to behave — that covers the basics without going through every other tab
-3. Right-click games for music search and download options via YouTube
-4. Use controller in fullscreen mode: **Menu → Extensions → UniPlaySong**
-
-### Settings Tabs
-- **Quick Start**: Pick a profile and you're done — covers the basics without touching anything else
-- **Setup**: Tool paths (yt-dlp, FFmpeg), YouTube search and downloading, automations
-- **General**: Top panel media controls, taskbar thumbnail controls, now playing display, tags, performance, the Desktop sidebar button
-- **Playback**: Startup behaviour, where music plays, default music (6 sources including custom folder / random game / rotation pool), randomization, radio mode, trigger methods, global overrides
-- **Pauses**: Pause on play, system lock, focus loss, minimize, system tray, external audio, idle/AFK
-- **Live Effects**: Volume, fade transitions, real-time effects and reverb presets, Calm Down, spectrum visualizer
-- **Gamification**: Completion celebration (fanfare + toast), achievement unlock sounds (legacy — PlayniteAchievements plays its own now), ControlUp controller-detected sound, abandoned-status sound + toast, jingle volume
-- **Library**: Statistics with audio metrics, EBU R128 normalization and silence trimming, audio management
-- **UI**: Choose which UniPlaySong entries and buttons appear in Playnite's menus, panels and sidebar, separately for Desktop and Fullscreen
-- **Advanced**: Theme support (overlay/video pause opt-outs, PS5-Experience mode), backup, migration from PlayniteSound, cleanup and factory reset, debug logging, experimental features
-
-**Music Location**: `%APPDATA%\Playnite\ExtraMetadata\UniPlaySong\Games\{GameId}\`
-**Supported Formats**: MP3, WAV, OGG, FLAC, M4A, WMA — plus chiptune: VGM/VGZ (Sega Genesis / Mega Drive), NSF (NES / Famicom), SPC (SNES / Super Famicom), HES (NEC TurboGrafx-16 / PC Engine — requires sibling `.m3u` for multi-track playback or splitting).
+Pick a profile in **Quick Start** and you're set; the **[Wiki](https://github.com/aHuddini/UniPlaySong/wiki)** covers the rest, from what plays when in Desktop and Fullscreen to Live Effects, the equalizer and supported themes.
 
 ---
 
@@ -189,6 +170,7 @@ Bundled third-party components ship under their own licenses — see [`NOTICES.t
 
 ## 🔗 Links
 
+- [Wiki](https://github.com/aHuddini/UniPlaySong/wiki)
 - [Gitea Repository](https://gitea.com/aHuddini/UniPlaySong)
 - [PlayniteSound](https://github.com/joyrider3774/PlayniteSound)
 - [Playnite Achievements](https://github.com/justin-delano/PlayniteAchievements) by Justin Delano
