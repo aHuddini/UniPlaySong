@@ -38,13 +38,13 @@
                         <Run Text="What's New in v"/><Run Text="{Binding PluginVersion, Mode=OneWay}"/>
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Added: the Fullscreen Music Info Card as a player, Radio and Spotify on the hover card, and smoother radio transitions.
+                        Added: seeking for retro chiptunes (NES, SNES, Game Boy and more).
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Fixed: Spotify radio follows "Where music plays", mute stays muted, and theme volume bars hold steady.
+                        Fixed: the settings window fits small screens, Calm Down keeps the song, and the hover card names the game.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Improved: Custom Folders take several folders, and Radio Mode picks faster on large libraries.
+                        Improved: the chiptune engine no longer crashes on damaged or unusual music files.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsHintFlush}" Margin="0,4,0,0">
                         Full History:

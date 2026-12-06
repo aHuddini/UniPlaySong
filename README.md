@@ -20,27 +20,23 @@ Built with the help of Claude Code and Cursor IDE
 
 ---
 
-## What's New - v1.9.6
+## What's New - v1.9.7
 
 ### New
-- Fullscreen Music Info Card is now a player: play any of the game's songs, seek, Calm Down and Live Effects, a Details page with listening stats, and when you last played the game.
-- Desktop hover card: Radio Mode and Spotify buttons, and click the speaker to mute.
-- Radio Mode: crossfades start where the music changes phrase, and "Match tempo and key" keeps each next song close to the last (General -> Listening Behavior).
-- "Favour games you haven't played in a while" for Radio Mode (General -> Listening Behavior).
-- Experimental: Xbox controllers pulse to the bass of the selected game's music in Fullscreen (Advanced -> Experimental).
+- Seeking for retro chiptunes: NES, SNES, Game Boy, PC Engine, MSX, Atari and ZX Spectrum music.
 
 ### Fixed
-- Spotify radio follows "Where music plays", and "Open Spotify automatically" works whenever you switch to it.
-- Mute stays muted through pauses, fades and song changes.
-- Theme volume bars no longer drop after a pause or Alt+Tab, and the visualizer no longer freezes after turning Spotify radio off.
-- Fullscreen download dialog: Back while a list loads no longer shows "Invalid selection".
+- Settings window fits small screens, page tabs wrap, and Reset no longer sits under the window buttons.
+- Calm Down (a theme's Night Mode) no longer changes the song when toggled.
+- Spotify radio: Now Playing shows the song you pick on the Music Info Card.
+- Radio Mode no longer stays paused after closing the Music Info Card on a paused song.
+- Desktop hover card shows the playing song's game name again, in Radio Mode too.
 
 ### Improved
-- Custom Folders for Default Music and Radio Mode hold as many folders as you like.
-- Recently played pictures show after a restart, and Radio Mode changes songs smoothly on large libraries.
+- Retro chiptune engine upgraded, fixing crashes on damaged or unusual music files.
 
 ### Previous Version
-- **v1.9.5**: Now Playing hover card, keyboard shortcuts, and a Now Playing title that no longer keeps your GPU busy.
+- **v1.9.6**: Fullscreen Music Info Card as a player, Radio and Spotify on the hover card, and smoother radio crossfades.
 
 > **Release Availability Notice:** Due to a sudden GitHub account suspension in February 2026, releases prior to v1.3.3 are no longer available for download. Changelog history for all versions is preserved for historical reference.
 
