@@ -120,7 +120,7 @@ Download or update directly from the Playnite add-on database, or browse Generic
 
 ## 🎮 Usage & Settings
 
-Pick a profile in **Quick Start** and you're set; the **[Wiki](https://github.com/aHuddini/UniPlaySong/wiki)** covers the rest, from what plays when in Desktop and Fullscreen to Live Effects, the equalizer and supported themes.
+Pick a profile in **Quick Start** to get UPS set up without fiddling with settings. The **[Wiki](https://github.com/aHuddini/UniPlaySong/wiki)** covers core features, playback methods, and other advanced features and how to use them.
 
 ---
 
