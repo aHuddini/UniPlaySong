@@ -7,6 +7,7 @@ Packages:
     Changelog:
       - '[New] Theme packs and theme plugins can change your theme''s background music live, no restart.'
       - '[New] Default Music: the active theme option shows which theme pick or pack music is playing, with one click back to the theme''s own.'
+      - '[Fix] Fullscreen game menu: Music Info Card and Play Next in Radio Queue match the theme''s own buttons (Solaris included), and the D-pad works as soon as the menu opens.'
   - Version: 1.9.7
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-05

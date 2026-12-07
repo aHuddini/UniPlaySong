@@ -15,6 +15,10 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added a log of other plugins' Harmony patches on UPS methods (`HarmonyPatchReport`), written at startup and shutdown, ungated when any exist
 - Added [THEME_PACK_INTEGRATION_GUIDE.md](docs/dev_docs/Theme%20Support/THEME_PACK_INTEGRATION_GUIDE.md) for pack systems and theme plugins
 
+### Fixed
+
+- Fixed the Fullscreen game menu's Music Info Card and Play Next rows: they now render the theme's own `GameMenuExtensionsTemplate` (keeping Solaris's icon badge), and the menu opens with its first button focused (#103)
+
 ## [1.9.7] - 2026-12-05
 
 ### Added

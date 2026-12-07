@@ -4,6 +4,8 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Playnite.SDK;
 using Playnite.SDK.Models;
@@ -144,10 +146,37 @@ namespace UniPlaySong.Features.MusicInfoCard
                 if (card) items.Insert(at++, Entry(EntryTitle, MusicGlyph, _show));
                 if (radio) items.Insert(at, Entry(RadioEntryTitle, NextGlyph, _playNextInRadio));
                 CollectionViewSource.GetDefaultView(items).Refresh();
+
+                // Refresh rebuilds the buttons, and the list's own Loaded (where Playnite focuses its first button)
+                // runs after this window-level handler, while there are none: the menu opened with nothing focused
+                // and dead to the D-pad (#103). Once layout has rebuilt them, focus the first, as Playnite would.
+                window.Dispatcher.BeginInvoke(new Action(() => FocusFirstItem(window)), DispatcherPriority.Loaded);
             }
             catch (Exception ex)
             {
                 Logger.Error(ex, "Could not add the Music Info Card entry to the Fullscreen game menu");
+            }
+        }
+
+        // Playnite's FocusBinding rule: the first focusable, visible element in the item list. Skipped when focus is
+        // already in the list, so a theme or Playnite that got there first is left alone.
+        private static void FocusFirstItem(Window window)
+        {
+            var host = window.FindName("PART_ItemsHost") as DependencyObject ?? window;
+            for (var el = Keyboard.FocusedElement as DependencyObject; el != null; el = VisualTreeHelper.GetParent(el))
+                if (el == host && el != window) return;
+
+            var first = Descendants(host).OfType<FrameworkElement>().FirstOrDefault(el => el.Focusable && el.IsVisible);
+            first?.Focus();
+        }
+
+        private static System.Collections.Generic.IEnumerable<DependencyObject> Descendants(DependencyObject root)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                yield return child;
+                foreach (var d in Descendants(child)) yield return d;
             }
         }
 
@@ -179,24 +208,40 @@ namespace UniPlaySong.Features.MusicInfoCard
             return icon;
         }
 
-        // The theme's button layout (icon, then title) with our icon. The icon slot's size and spacing are
-        // read off the theme's own Extensions button, so the entry lines up with the rest of its menu.
+        // The theme's own Extensions row with our icon, so the entry matches the rest of the menu in any theme.
+        // A theme without that template gets a plain icon-and-title row.
         private static DataTemplate FullscreenTemplate(string glyph)
-        {
-            TextBlock reference = null;
-            if (ResourceProvider.GetResource("GameMenuExtensionsTemplate") is DataTemplate themeTemplate)
-                reference = FindIcon(themeTemplate.LoadContent());
+            => ResourceProvider.GetResource("GameMenuExtensionsTemplate") is DataTemplate theme
+                ? ThemedTemplate(theme, glyph)
+                : PlainTemplate(glyph);
 
+        // Renders the theme's template unchanged, then swaps its icon's glyph once loaded. Rebuilding the row
+        // instead (1.9.6) lost everything a theme sets through styles and wrappers: Solaris's icon badge (#103).
+        internal static DataTemplate ThemedTemplate(DataTemplate theme, string glyph)
+        {
+            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetBinding(ContentPresenter.ContentProperty, new Binding());
+            presenter.SetValue(ContentPresenter.ContentTemplateProperty, theme);
+            presenter.AddHandler(FrameworkElement.LoadedEvent, new RoutedEventHandler((s, e) =>
+            {
+                var icon = FindIcon((DependencyObject)s);
+                if (icon == null) return;
+                icon.Text = glyph;
+                // The glyph is an IcoFont code, so a theme drawing its icon in another font must not lend it here
+                icon.SetResourceReference(TextBlock.FontFamilyProperty, "FontIcoFont");
+            }));
+            return new DataTemplate { VisualTree = presenter };
+        }
+
+        private static DataTemplate PlainTemplate(string glyph)
+        {
             var icon = new FrameworkElementFactory(typeof(TextBlock));
             icon.SetValue(TextBlock.TextProperty, glyph);
             icon.SetResourceReference(TextBlock.FontFamilyProperty, "FontIcoFont");
-            icon.SetValue(TextBlock.FontSizeProperty, LocalOr(reference, TextBlock.FontSizeProperty, 24.0));
-            icon.SetValue(FrameworkElement.WidthProperty, LocalOr(reference, FrameworkElement.WidthProperty, 25.0));
-            icon.SetValue(FrameworkElement.MarginProperty, LocalOr(reference, FrameworkElement.MarginProperty, new Thickness(0, 0, 10, 0)));
+            icon.SetValue(TextBlock.FontSizeProperty, 24.0);
+            icon.SetValue(FrameworkElement.WidthProperty, 25.0);
+            icon.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 10, 0));
             icon.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            icon.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            if (reference?.ReadLocalValue(TextBlock.ForegroundProperty) is System.Windows.Media.Brush brush)
-                icon.SetValue(TextBlock.ForegroundProperty, brush);
 
             var title = new FrameworkElementFactory(typeof(TextBlock));
             title.SetBinding(TextBlock.TextProperty, new Binding());
@@ -209,21 +254,17 @@ namespace UniPlaySong.Features.MusicInfoCard
             return new DataTemplate { VisualTree = panel };
         }
 
-        // The icon is the first TextBlock whose text isn't bound (the title is {Binding}).
-        private static TextBlock FindIcon(object node)
+        // The icon is the first TextBlock with text that isn't bound (the title is {Binding}).
+        private static TextBlock FindIcon(DependencyObject node)
         {
-            if (node is TextBlock tb && BindingOperations.GetBinding(tb, TextBlock.TextProperty) == null) return tb;
-            if (!(node is DependencyObject d)) return null;
-            foreach (var child in LogicalTreeHelper.GetChildren(d))
+            if (node is TextBlock tb && BindingOperations.GetBinding(tb, TextBlock.TextProperty) == null
+                && !string.IsNullOrEmpty(tb.Text)) return tb;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
             {
-                var found = FindIcon(child);
+                var found = FindIcon(VisualTreeHelper.GetChild(node, i));
                 if (found != null) return found;
             }
             return null;
         }
-
-        // Only values the theme set on the element itself; styles aren't applied to a template's loose copy.
-        private static T LocalOr<T>(DependencyObject element, DependencyProperty property, T fallback)
-            => element?.ReadLocalValue(property) is T value ? value : fallback;
     }
 }
