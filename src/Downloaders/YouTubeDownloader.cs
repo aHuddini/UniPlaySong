@@ -386,8 +386,6 @@ namespace UniPlaySong.Downloaders
                     arguments = $"-x --audio-format mp3 --audio-quality {quality}{clientOptions}{rateLimitOptions}{concurrentFragments}{preferFreeFormats}{postProcessorArgs}{performanceFlags}{sectionLimit}{previewFlags} --ffmpeg-location=\"{_ffmpegPath}\" -o \"{pathWithoutExt}.%(ext)s\" {YouTubeBaseUrl}/watch?v={song.Id}";
                 }
 
-                arguments = YtDlpTool.WithExtraOptions(arguments, _extraOptions);
-
                 // Ensure the target directory exists before yt-dlp tries to write to it. No write-test probe: yt-dlp itself
                 // reports an unwritable directory clearly, so a probe would only add disk I/O and AV-scanner work.
                 var targetDir = Path.GetDirectoryName(path);
@@ -412,7 +410,7 @@ namespace UniPlaySong.Downloaders
                 var processInfo = new System.Diagnostics.ProcessStartInfo
                 {
                     FileName = _ytDlpPath,
-                    Arguments = arguments,
+                    Arguments = YtDlpTool.WithExtraOptions(arguments, _extraOptions),
                     WorkingDirectory = workingDir,
                     CreateNoWindow = true,
                     UseShellExecute = false,
@@ -603,7 +601,7 @@ namespace UniPlaySong.Downloaders
                         }
                         
                         // Log the exact command that failed for troubleshooting
-                        Logger.Error($"Failed command: {_ytDlpPath} {arguments}");
+                        Logger.Error($"Failed command: {_ytDlpPath} {YtDlpTool.ForLog(arguments, _extraOptions)}");
                         Logger.Error($"Working directory: {processInfo.WorkingDirectory}");
                         Logger.Error($"Target path: {path}");
                         

@@ -145,9 +145,11 @@ namespace UniPlaySong.Services
             // Strip any machine-specific fields that snuck into the export (defensive —
             // shouldn't be there if produced by ExportToJson, but a hand-edited file
             // could include them and we don't want to overwrite the user's local paths).
-            foreach (var field in MachineSpecificFields)
+            // In any letter case: PopulateObject matches names that way, so "ytdlppath" would set YtDlpPath.
+            foreach (var property in jObj.Properties()
+                .Where(p => MachineSpecificFields.Contains(p.Name, StringComparer.OrdinalIgnoreCase)).ToList())
             {
-                jObj.Remove(field);
+                property.Remove();
             }
 
             // Start from the user's current settings (preserves machine-specific paths

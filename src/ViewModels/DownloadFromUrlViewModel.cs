@@ -344,9 +344,7 @@ namespace UniPlaySong.ViewModels
 
             var clientOptions = useRetryClients ? Constants.YtDlpRetryClientsOption : string.Empty;
 
-            return YtDlpTool.WithExtraOptions(
-                $"{cookiesArg}--dump-json --no-download{clientOptions}{rateLimitOptions} \"{url}\"",
-                _settingsService.Current?.YtDlpExtraOptions);
+            return $"{cookiesArg}--dump-json --no-download{clientOptions}{rateLimitOptions} \"{url}\"";
         }
 
         private VideoInfoResult GetVideoInfo(string videoId, CancellationToken cancellationToken)
@@ -398,6 +396,7 @@ namespace UniPlaySong.ViewModels
         {
             try
             {
+                var extraOptions = _settingsService.Current?.YtDlpExtraOptions;
 
                 // Run from yt-dlp's own folder, matching YouTubeDownloader. Without this the process
                 // inherits Playnite's working directory, which yt-dlp resolves relative paths and
@@ -413,7 +412,7 @@ namespace UniPlaySong.ViewModels
                 var processInfo = new System.Diagnostics.ProcessStartInfo
                 {
                     FileName = ytDlpPath,
-                    Arguments = arguments,
+                    Arguments = YtDlpTool.WithExtraOptions(arguments, extraOptions),
                     WorkingDirectory = workingDir,
                     CreateNoWindow = true,
                     UseShellExecute = false,
@@ -450,7 +449,7 @@ namespace UniPlaySong.ViewModels
                         Logger.Error($"yt-dlp failed to get video info: {error}");
                         // The command and working directory, matching what YouTubeDownloader logs on
                         // failure: the two things that differ between a normal and a portable install.
-                        Logger.Error($"Failed command: {ytDlpPath} {arguments}");
+                        Logger.Error($"Failed command: {ytDlpPath} {YtDlpTool.ForLog(arguments, extraOptions)}");
                         Logger.Error($"Working directory: {processInfo.WorkingDirectory}");
                         return null;
                     }

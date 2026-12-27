@@ -80,16 +80,19 @@ namespace UniPlaySong.Tests.Services
         }
 
         // The snapshot's per-group listing is generated, so every filed setting appears - including ones added later.
-        // yt-dlp options can run programs, so a backup file from someone else must not set them, hand-edited or not.
-        [Test]
-        public void Import_NeverSetsYtDlpOptions()
+        // yt-dlp options and its path decide what runs on this PC, so a backup file from someone else must not set
+        // them. Json.NET matches names in any case, so the block has to as well.
+        [TestCase("YtDlpExtraOptions", "YtDlpPath")]
+        [TestCase("ytdlpextraoptions", "YTDLPPATH")]
+        public void Import_NeverSetsWhatRunsOnThisPc(string optionsKey, string pathKey)
         {
             var file = Path.Combine(_tempDir, "shared.json");
-            File.WriteAllText(file, "{\"YtDlpExtraOptions\": \"--exec calc.exe\"}");
+            File.WriteAllText(file, $"{{\"{optionsKey}\": \"--exec calc.exe\", \"{pathKey}\": \"C:/evil.exe\"}}");
 
-            var merged = SettingsBackupService.ImportFromJson(file, new UniPlaySongSettings { YtDlpExtraOptions = "--proxy mine" });
+            var merged = SettingsBackupService.ImportFromJson(file, new UniPlaySongSettings { YtDlpExtraOptions = "--proxy mine", YtDlpPath = "mine.exe" });
 
             Assert.AreEqual("--proxy mine", merged.YtDlpExtraOptions);
+            Assert.AreEqual("mine.exe", merged.YtDlpPath);
         }
 
         [Test]

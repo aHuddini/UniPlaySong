@@ -59,6 +59,10 @@ namespace UniPlaySong.Downloaders
         public static string WithExtraOptions(string arguments, string extraOptions) =>
             string.IsNullOrWhiteSpace(extraOptions) ? arguments : $"{arguments} {extraOptions.Trim()}";
 
+        // The command as logged: users post logs publicly, and their options can hold a proxy or account password.
+        public static string ForLog(string arguments, string extraOptions) =>
+            string.IsNullOrWhiteSpace(extraOptions) ? arguments : $"{arguments} [+ the user's extra options]";
+
         // Null when it ran past the timeout.
         private static (int exitCode, string output, string error)? Run(string ytDlpPath, string arguments, int timeoutMs)
         {

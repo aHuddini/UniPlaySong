@@ -25,6 +25,10 @@ All notable changes to UniPlaySong will be documented in this file.
 - Fixed failed YouTube attempts not being retried in no-cookie mode: every mode now retries once with `web_embedded,mweb` (#107)
 - Fixed "Requested format is not available" giving no reason: dialogs, including Download From URL, now say to update yt-dlp (#107)
 
+### Security
+
+- Fixed settings import accepting machine paths, `YtDlpPath` included, when their names differed in letter case: a shared backup could choose which program runs
+
 ## [1.9.7] - 2026-12-05
 
 ### Added
