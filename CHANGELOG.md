@@ -15,6 +15,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added a Deno status to Setup > Tools: found next to `yt-dlp.exe` or on the PATH, or where to put it (`DenoLocator`)
 - Added an Update button for yt-dlp in Setup > Tools (runs `yt-dlp -U`) and an "Outdated" status past 90 days, yt-dlp's own threshold (`YtDlpTool`)
 - Added Setup > Downloads > Extra yt-dlp Options, appended to every download, preview and URL check; kept out of settings export and import because options like `--exec` run programs
+- Added instant replay of song previews: finished previews stay cached until the download dialog closes, so a second listen skips the download (#106)
 - Added a log of other plugins' Harmony patches on UPS methods (`HarmonyPatchReport`), written at startup and shutdown, ungated when any exist
 - Added [THEME_PACK_INTEGRATION_GUIDE.md](docs/dev_docs/Theme%20Support/THEME_PACK_INTEGRATION_GUIDE.md) for pack systems and theme plugins
 
