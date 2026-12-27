@@ -10,6 +10,7 @@ Packages:
       - '[New] Setup -> Tools: update yt-dlp with one click, see when it is outdated, and see whether Deno is in place.'
       - '[New Setting] Setup -> Downloads -> Extra yt-dlp Options: add your own, such as a proxy.'
       - '[Critical Fix] YouTube downloads and previews work again after a YouTube change. Update yt-dlp to the latest version too.'
+      - '[Fix] Download dialogs: one song preview plays at a time, every click counts, and clicking the same song again stops it.'
       - '[Fix] Fullscreen game menu: Music Info Card and Play Next in Radio Queue match the theme''s own buttons (Solaris included), and the D-pad works as soon as the menu opens.'
   - Version: 1.9.7
     RequiredApiVersion: 6.16.0

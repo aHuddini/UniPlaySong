@@ -186,20 +186,34 @@
                                 CommandParameter="{Binding}" 
                                 Width="32" 
                                 Height="32" 
-                                Margin="4,0,0,0"
-                                ToolTip="Preview">
+                                Margin="4,0,0,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
                                     <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Setter Property="ToolTip" Value="Preview"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding DataContext.ShowPreview, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
                                             <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsPreviewing}" Value="True">
+                                            <Setter Property="ToolTip" Value="Stop preview"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
                             <Button.Content>
-                                <materialDesign:PackIcon Kind="Play" Width="16" Height="16"/>
+                                <materialDesign:PackIcon Width="16" Height="16">
+                                    <materialDesign:PackIcon.Style>
+                                        <Style TargetType="materialDesign:PackIcon">
+                                            <Setter Property="Kind" Value="Play"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPreviewing}" Value="True">
+                                                    <Setter Property="Kind" Value="Stop"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </materialDesign:PackIcon.Style>
+                                </materialDesign:PackIcon>
                             </Button.Content>
                         </Button>
                     </Grid>

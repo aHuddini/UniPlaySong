@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -12,6 +13,7 @@ namespace UniPlaySong.Downloaders
         // Tuning
         private const int OutdatedAfterDays = 90;          // the age at which yt-dlp itself starts warning
         private const int VersionTimeoutMs = 3000;
+        private const int KillTimeoutMs = 5000;
         private const int UpdateTimeoutMs = 5 * 60 * 1000; // ~25 MB download, on slow connections too
 
         // Versions are release dates ("2026.12.12"; nightlies append a time). Anything else counts as current.
@@ -63,6 +65,26 @@ namespace UniPlaySong.Downloaders
         public static string ForLog(string arguments, string extraOptions) =>
             string.IsNullOrWhiteSpace(extraOptions) ? arguments : $"{arguments} [+ the user's extra options]";
 
+        // yt-dlp.exe unpacks itself and does the work in a second process, which Process.Kill leaves running: it would
+        // finish the download anyway. taskkill /T ends the whole tree, ffmpeg included.
+        public static void KillTree(Process process)
+        {
+            try
+            {
+                var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"), $"/PID {process.Id} /T /F")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                };
+                using (var kill = Process.Start(info)) kill.WaitForExit(KillTimeoutMs);
+                if (!process.HasExited) process.Kill();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
+            {
+                // it finished just now
+            }
+        }
+
         // Null when it ran past the timeout.
         private static (int exitCode, string output, string error)? Run(string ytDlpPath, string arguments, int timeoutMs)
         {
@@ -79,7 +101,7 @@ namespace UniPlaySong.Downloaders
                 var error = Task.Run(() => process.StandardError.ReadToEnd());
                 if (!process.WaitForExit(timeoutMs))
                 {
-                    try { process.Kill(); } catch (InvalidOperationException) { } // it finished just now
+                    KillTree(process);
                     return null;
                 }
                 return (process.ExitCode, output.Result, error.Result);

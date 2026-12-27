@@ -23,6 +23,8 @@ All notable changes to UniPlaySong will be documented in this file.
 - Fixed the Fullscreen game menu's Music Info Card and Play Next rows: they now render the theme's own `GameMenuExtensionsTemplate` (keeping Solaris's icon badge), and the menu opens with its first button focused (#103)
 - Fixed YouTube downloads, previews and URL checks failing without cookies: YouTube stopped serving audio to the pinned `android,ios,web` clients; yt-dlp now picks its own, and a user's `yt-dlp.conf` client choice applies (#107)
 - Fixed failed YouTube attempts not being retried in no-cookie mode: every mode now retries once with `web_embedded,mweb` (#107)
+- Fixed song previews in the download dialogs stacking, ignoring clicks and not stopping: one shared `SongPreviewLoader` plays the last song clicked, stops it on a second click, and drops downloads that finish late (#106)
+- Fixed cancelled yt-dlp downloads running to the end in the background: `Process.Kill` ended only its launcher; the whole process tree now stops (#106)
 - Fixed "Requested format is not available" giving no reason: dialogs, including Download From URL, now say to update yt-dlp (#107)
 
 ### Security

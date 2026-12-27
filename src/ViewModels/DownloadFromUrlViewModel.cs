@@ -34,7 +34,8 @@ namespace UniPlaySong.ViewModels
 
         private IMusicPlayer _previewPlayer;
         private CancellationTokenSource _currentCts;
-        private string _previewFilePath;
+        private readonly SongPreviewLoader _previews;
+        private bool _previewLoading;
 
         private string _title = "Download From URL";
         public string Title
@@ -104,11 +105,12 @@ namespace UniPlaySong.ViewModels
             set { _validationIconColor = value; OnPropertyChanged(); }
         }
 
-        private bool _isPreviewPlaying = false;
-        public bool IsPreviewPlaying
+        // The preview is loading or playing: the button stops it.
+        private bool _isPreviewActive = false;
+        public bool IsPreviewActive
         {
-            get => _isPreviewPlaying;
-            set { _isPreviewPlaying = value; OnPropertyChanged(); }
+            get => _isPreviewActive;
+            set { _isPreviewActive = value; OnPropertyChanged(); }
         }
 
         private bool _showProgress = false;
@@ -176,6 +178,10 @@ namespace UniPlaySong.ViewModels
         {
             _playniteApi = playniteApi ?? throw new ArgumentNullException(nameof(playniteApi));
             _downloadManager = downloadManager ?? throw new ArgumentNullException(nameof(downloadManager));
+            _previews = new SongPreviewLoader(
+                (song, file, token) => _downloadManager.DownloadSong(song, file, token, isPreview: true),
+                Path.Combine(Constants.ExtensionDataPath(_playniteApi.Paths.ConfigurationPath), Constants.TempFolderName),
+                action => System.Windows.Application.Current?.Dispatcher?.BeginInvoke(action));
             _fileService = fileService ?? throw new ArgumentNullException(nameof(fileService));
             _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
             _errorHandler = errorHandler ?? throw new ArgumentNullException(nameof(errorHandler));
@@ -185,7 +191,7 @@ namespace UniPlaySong.ViewModels
             Title = $"Download From URL - {game.Name}";
 
             ValidateUrlCommand = new Common.RelayCommand(() => ValidateUrlSync(), CanValidateUrl);
-            PreviewCommand = new Common.RelayCommand(() => TogglePreviewSync());
+            PreviewCommand = new Common.RelayCommand(TogglePreview);
         }
 
         private bool CanValidateUrl()
@@ -432,7 +438,7 @@ namespace UniPlaySong.ViewModels
                     {
                         if (cancellationToken.IsCancellationRequested)
                         {
-                            try { process.Kill(); } catch { }
+                            YtDlpTool.KillTree(process);
                             return null;
                         }
                     }
@@ -488,106 +494,59 @@ namespace UniPlaySong.ViewModels
             return null;
         }
 
-        private void TogglePreviewSync()
+        private void TogglePreview()
         {
-            if (IsPreviewPlaying)
-            {
-                StopPreview();
-                return;
-            }
+            var wasActive = IsPreviewActive;
+            StopPreview();
+            if (wasActive || !IsValidUrl || string.IsNullOrEmpty(_extractedVideoId)) return;
 
-            Task.Run(async () => await TogglePreviewAsync());
+            IsPreviewActive = true;
+            _previews.Start(new Song { Id = _extractedVideoId, Name = VideoTitle, Source = Source.YouTube },
+                loading: () =>
+                {
+                    _previewLoading = true;
+                    ShowProgress = true;
+                    IsIndeterminate = true;
+                    ProgressText = "Downloading preview...";
+                },
+                ready: file =>
+                {
+                    EndPreviewLoading();
+                    PlayPreview(file);
+                },
+                failed: reason =>
+                {
+                    StopPreview();
+                    _playniteApi.Dialogs.ShowErrorMessage(
+                        DownloadFailure.ForUser("Failed to download preview.", reason, _playniteApi.Paths.ConfigurationPath),
+                        "UniPlaySong");
+                });
         }
 
-        private async Task TogglePreviewAsync()
+        private void EndPreviewLoading()
         {
-            if (!IsValidUrl || string.IsNullOrEmpty(_extractedVideoId))
-                return;
-
-            UpdateOnUIThread(() =>
-            {
-                ShowProgress = true;
-                IsIndeterminate = true;
-                ProgressText = "Downloading preview...";
-            });
-
-            try
-            {
-                _currentCts?.Cancel();
-                _currentCts = new CancellationTokenSource();
-
-                // Roaming AppData location — same as SimpleControllerDialog (Fullscreen).
-                // Avoids Windows Defender interference with %TEMP% during yt-dlp downloads.
-                var tempDir = Path.Combine(Constants.ExtensionDataPath(_playniteApi.Paths.ConfigurationPath), Constants.TempFolderName);
-                Directory.CreateDirectory(tempDir);
-                _previewFilePath = Path.Combine(tempDir, $"{_extractedVideoId}_preview.mp3");
-
-                if (!File.Exists(_previewFilePath))
-                {
-                    var song = new Song
-                    {
-                        Id = _extractedVideoId,
-                        Name = VideoTitle,
-                        Source = Source.YouTube
-                    };
-
-                    string reason = null;
-                    var success = await Task.Run(() =>
-                    {
-                        var ok = _downloadManager.DownloadSong(song, _previewFilePath, _currentCts.Token, isPreview: true);
-                        reason = DownloadFailure.Reason; // same thread as the download
-                        return ok;
-                    });
-
-                    if (!success || !File.Exists(_previewFilePath))
-                    {
-                        UpdateOnUIThread(() =>
-                        {
-                            ShowProgress = false;
-                            _playniteApi.Dialogs.ShowErrorMessage(
-                                DownloadFailure.ForUser("Failed to download preview.", reason, _playniteApi.Paths.ConfigurationPath),
-                                "UniPlaySong");
-                        });
-                        return;
-                    }
-                }
-
-                UpdateOnUIThread(() =>
-                {
-                    ShowProgress = false;
-                    PlayPreview(_previewFilePath);
-                });
-            }
-            catch (OperationCanceledException)
-            {
-                Logger.DebugIf(LogPrefix,"Preview download cancelled");
-                UpdateOnUIThread(() => ShowProgress = false);
-            }
-            catch (Exception ex)
-            {
-                _errorHandler.HandleError(ex, "downloading preview", showUserMessage: true);
-                UpdateOnUIThread(() => ShowProgress = false);
-            }
+            if (!_previewLoading) return;
+            _previewLoading = false;
+            ShowProgress = false;
         }
 
         private void PlayPreview(string filePath)
         {
             try
             {
-                if (!File.Exists(filePath))
-                    return;
-
-                _previewPlayer = new MusicPlayer();
-                _previewPlayer.MediaEnded += (s, e) => StopPreview();
-                _previewPlayer.MediaFailed += (s, e) =>
+                var player = new MusicPlayer();
+                _previewPlayer = player;
+                // A player that was replaced can still report its end or an error; that is not this preview's.
+                player.MediaEnded += (s, e) => { if (player == _previewPlayer) StopPreview(); };
+                player.MediaFailed += (s, e) =>
                 {
-                    _playniteApi.Dialogs.ShowErrorMessage($"Preview playback failed: {e.ErrorException?.Message ?? "Unknown error"}", "UniPlaySong");
+                    if (player != _previewPlayer) return;
                     StopPreview();
+                    _playniteApi.Dialogs.ShowErrorMessage($"Preview playback failed: {e.ErrorException?.Message ?? "Unknown error"}", "UniPlaySong");
                 };
-                _previewPlayer.Volume = 0.7;
-                _previewPlayer.Load(filePath);
-                _previewPlayer.Play();
-                IsPreviewPlaying = true;
+                player.Volume = 0.7;
+                player.Load(filePath);
+                player.Play();
             }
             catch (Exception ex)
             {
@@ -596,20 +555,19 @@ namespace UniPlaySong.ViewModels
             }
         }
 
-        public void StopPreview()
+        // Stops the preview that is loading or playing, if any. Callable from any thread.
+        public void StopPreview() => UpdateOnUIThread(() =>
         {
-            try
+            _previews.Stop();
+            EndPreviewLoading();
+            if (_previewPlayer != null)
             {
-                if (_previewPlayer != null)
-                {
-                    _previewPlayer.Stop();
-                    _previewPlayer.Close();
-                    _previewPlayer = null;
-                }
-                IsPreviewPlaying = false;
+                _previewPlayer.Stop();
+                _previewPlayer.Close();
+                _previewPlayer = null;
             }
-            catch { }
-        }
+            IsPreviewActive = false;
+        });
 
         public async Task DownloadAsync()
         {
@@ -779,16 +737,8 @@ namespace UniPlaySong.ViewModels
         public void Cleanup()
         {
             StopPreview();
+            _previews.Clear();
             _currentCts?.Cancel();
-
-            try
-            {
-                if (!string.IsNullOrEmpty(_previewFilePath) && File.Exists(_previewFilePath))
-                {
-                    File.Delete(_previewFilePath);
-                }
-            }
-            catch { }
         }
 
         private class VideoInfoResult

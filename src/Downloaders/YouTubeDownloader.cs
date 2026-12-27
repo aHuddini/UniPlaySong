@@ -440,11 +440,7 @@ namespace UniPlaySong.Downloaders
                     {
                         if (cancellationToken.IsCancellationRequested)
                         {
-                            try
-                            {
-                                process.Kill();
-                            }
-                            catch { }
+                            YtDlpTool.KillTree(process);
                             
                             // Wait for stream reading to complete after killing process
                             try

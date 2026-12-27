@@ -175,10 +175,10 @@
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource MaterialDesignOutlinedButton}">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsPreviewPlaying}" Value="True">
+                            <DataTrigger Binding="{Binding IsPreviewActive}" Value="True">
                                 <Setter Property="Content" Value="STOP"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding IsPreviewPlaying}" Value="False">
+                            <DataTrigger Binding="{Binding IsPreviewActive}" Value="False">
                                 <Setter Property="Content" Value="PREVIEW"/>
                             </DataTrigger>
                         </Style.Triggers>

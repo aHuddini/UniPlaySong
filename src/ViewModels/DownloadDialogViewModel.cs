@@ -272,6 +272,10 @@ namespace UniPlaySong.ViewModels
         {
             _playniteApi = playniteApi ?? throw new ArgumentNullException(nameof(playniteApi));
             _downloadManager = downloadManager ?? throw new ArgumentNullException(nameof(downloadManager));
+            _previews = new SongPreviewLoader(
+                (song, file, token) => _downloadManager.DownloadSong(song, file, token, isPreview: true),
+                System.IO.Path.Combine(Constants.ExtensionDataPath(_playniteApi.Paths.ConfigurationPath), Constants.TempFolderName),
+                action => System.Windows.Application.Current?.Dispatcher?.BeginInvoke(action));
             _playbackService = playbackService;
             _fileService = fileService;
             _errorHandler = errorHandler ?? throw new ArgumentNullException(nameof(errorHandler));
@@ -331,6 +335,8 @@ namespace UniPlaySong.ViewModels
 
         public void PerformSearch()
         {
+            if (_previewLoading) StopPreview(); // or it would block the search below
+
             // Re-entry guard. Without this, the song-selection dialog flow has been observed firing PerformSearch up to 5
             // times for one album selection in user logs (cause unclear — likely a WPF event-handler / template-init
             // quirk that re-routes through one of the 5 PerformSearch call sites in DownloadDialogService). Each duplicate
@@ -523,161 +529,80 @@ namespace UniPlaySong.ViewModels
             return collection;
         }
 
-        private void PreviewItem(DownloadItemViewModel item)
-        {
-            if (item?.Item is Song song)
-            {
-                PreviewSong(song);
-            }
-        }
-
-        private string _currentlyPreviewing = null;
+        private readonly SongPreviewLoader _previews;
         private IMusicPlayer _previewPlayer;
-        private readonly List<string> _previewFiles = new List<string>();
-        private DateTime _lastPreviewRequestTime = DateTime.MinValue;
-        private const int MinPreviewIntervalMs = 2000; // Minimum 2 seconds between preview requests to avoid rate limiting
+        private DownloadItemViewModel _previewItem;
+        private bool _previewLoading;
 
         // Returns true if a preview is currently playing
-        public bool IsPreviewPlaying => !string.IsNullOrEmpty(_currentlyPreviewing) && _previewPlayer != null;
+        public bool IsPreviewPlaying => _previewPlayer != null;
 
-        private void PreviewSong(Song song)
+        // Plays a song, or stops it when it is the one already loading or playing.
+        private void PreviewItem(DownloadItemViewModel item)
         {
-            try
-            {
-                // Rate limiting: Prevent rapid preview requests to avoid server rate limits
-                var timeSinceLastRequest = (DateTime.Now - _lastPreviewRequestTime).TotalMilliseconds;
-                if (timeSinceLastRequest < MinPreviewIntervalMs)
+            if (!(item?.Item is Song song)) return;
+
+            var wasCurrent = _previews.IsCurrent(song);
+            StopPreview();
+            if (wasCurrent) return;
+
+            _previewItem = item;
+            item.IsPreviewing = true;
+            _previews.Start(song,
+                loading: () =>
                 {
-                    Logger.DebugIf(LogPrefix,$"Preview request rate limited - {MinPreviewIntervalMs - timeSinceLastRequest:F0}ms remaining");
-                    return;
-                }
-                _lastPreviewRequestTime = DateTime.Now;
-
-                // Stop any current preview
-                StopPreview();
-
-                // Get temp path for preview
-                var tempPath = GetTempPathForPreview(song);
-
-                // If already previewing this song, toggle it off
-                if (tempPath == _currentlyPreviewing)
-                {
-                    StopPreview();
-                    return;
-                }
-
-                // Download to temp if needed
-                if (!System.IO.File.Exists(tempPath))
-                {
+                    _previewLoading = true;
                     IsSearching = true;
                     IsIndeterminate = true;
                     ProgressText = $"Downloading preview: {song.Name}...";
+                },
+                ready: file =>
+                {
+                    EndPreviewLoading();
+                    PlayPreviewFile(file);
+                },
+                failed: reason =>
+                {
+                    StopPreview();
+                    Logger.Error($"Preview download failed for {song.Name}");
+                    _playniteApi.Dialogs.ShowErrorMessage(
+                        DownloadFailure.ForUser($"Failed to download preview for {song.Name}.", reason, _playniteApi.Paths.ConfigurationPath),
+                        "UniPlaySong");
+                });
+        }
 
-                    // Use inline progress bar for preview download
-                    bool downloaded = false;
-                    System.Threading.Tasks.Task.Run(() =>
-                    {
-                        try
-                        {
-                            var cancellationTokenSource = new System.Threading.CancellationTokenSource();
-                            // Pass isPreview=true to optimize download speed
-                            downloaded = _downloadManager.DownloadSong(song, tempPath, cancellationTokenSource.Token, isPreview: true);
-                            var reason = DownloadFailure.Reason; // same thread as the download
-
-                            var app = System.Windows.Application.Current;
-                            if (app?.Dispatcher != null)
-                            {
-                                app.Dispatcher.Invoke(() =>
-                                {
-                                    IsSearching = false;
-                                    ProgressText = string.Empty;
-                                    
-                                    if (downloaded && System.IO.File.Exists(tempPath))
-                                    {
-                                        // Play preview after download completes
-                                        PlayPreviewFile(tempPath);
-                                    }
-                                    else
-                                    {
-                                        Logger.Error($"Preview download failed for {song.Name} - file does not exist at {tempPath}");
-                                        _playniteApi.Dialogs.ShowErrorMessage(
-                                            DownloadFailure.ForUser($"Failed to download preview for {song.Name}.", reason, _playniteApi.Paths.ConfigurationPath),
-                                            "UniPlaySong");
-                                    }
-                                });
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _errorHandler.HandleError(
-                                ex,
-                                context: $"downloading preview for song '{song.Name}'",
-                                showUserMessage: true
-                            );
-                            
-                            var app = System.Windows.Application.Current;
-                            if (app?.Dispatcher != null)
-                            {
-                                app.Dispatcher.Invoke(() =>
-                                {
-                                    IsSearching = false;
-                                    ProgressText = string.Empty;
-                                });
-                            }
-                        }
-                    });
-                    
-                    // Wait for download to complete before continuing
-                    return;
-                }
-
-                // Play preview if file already exists
-                PlayPreviewFile(tempPath);
-            }
-            catch (Exception ex)
-            {
-                _errorHandler.HandleError(
-                    ex,
-                    context: "previewing song",
-                    showUserMessage: true
-                );
-                StopPreview();
-            }
+        // The progress bar is shared with searching, so it is only cleared by the preview that showed it.
+        private void EndPreviewLoading()
+        {
+            if (!_previewLoading) return;
+            _previewLoading = false;
+            IsSearching = false;
+            ProgressText = string.Empty;
         }
 
         // Track if game music was playing before preview started
         private bool _wasGameMusicPlaying = false;
 
-        private void PlayPreviewFile(string tempPath)
+        private void PlayPreviewFile(string file)
         {
             try
             {
-                if (!System.IO.File.Exists(tempPath))
-                {
-                    return;
-                }
-
-                // Track this preview file for cleanup
-                if (!_previewFiles.Contains(tempPath))
-                {
-                    _previewFiles.Add(tempPath);
-                }
-
                 // Pause game music before starting preview (matches controller mode behavior)
                 PauseGameMusicForPreview();
 
-                // Play preview
-                _currentlyPreviewing = tempPath;
-                _previewPlayer = new Services.MusicPlayer();
-                _previewPlayer.MediaEnded += (s, e) => StopPreview();
-                _previewPlayer.MediaFailed += (s, e) =>
+                var player = new Services.MusicPlayer();
+                _previewPlayer = player;
+                // A player that was replaced can still report its end or an error; that is not this preview's.
+                player.MediaEnded += (s, e) => { if (player == _previewPlayer) StopPreview(); };
+                player.MediaFailed += (s, e) =>
                 {
-                    _playniteApi.Dialogs.ShowErrorMessage($"Preview playback failed: {e.ErrorException?.Message ?? "Unknown error"}", "UniPlaySong");
+                    if (player != _previewPlayer) return;
                     StopPreview();
+                    _playniteApi.Dialogs.ShowErrorMessage($"Preview playback failed: {e.ErrorException?.Message ?? "Unknown error"}", "UniPlaySong");
                 };
-                _previewPlayer.Volume = 0.7; // Preview at 70% volume
-                _previewPlayer.Load(tempPath);
-                _previewPlayer.Play();
+                player.Volume = 0.7; // Preview at 70% volume
+                player.Load(file);
+                player.Play();
             }
             catch (Exception ex)
             {
@@ -732,10 +657,19 @@ namespace UniPlaySong.ViewModels
             }
         }
 
+        // Stops the preview that is loading or playing, if any.
         public void StopPreview()
         {
             try
             {
+                _previews.Stop();
+                EndPreviewLoading();
+                if (_previewItem != null)
+                {
+                    _previewItem.IsPreviewing = false;
+                    _previewItem = null;
+                }
+
                 if (_previewPlayer != null)
                 {
                     _previewPlayer.Stop();
@@ -743,92 +677,17 @@ namespace UniPlaySong.ViewModels
                     _previewPlayer = null;
                 }
 
-                // Delete the current preview file if it exists
-                if (!string.IsNullOrEmpty(_currentlyPreviewing))
-                {
-                    try
-                    {
-                        if (System.IO.File.Exists(_currentlyPreviewing))
-                        {
-                            System.IO.File.Delete(_currentlyPreviewing);
-                        }
-                        _previewFiles.Remove(_currentlyPreviewing);
-                    }
-                    catch
-                    {
-                        // File may be locked or already deleted - ignore
-                    }
-                }
-
-                _currentlyPreviewing = null;
-
                 // Resume game music if it was playing before preview
                 RestoreGameMusic();
             }
             catch { }
         }
 
-        private string GetTempPathForPreview(Song song)
-        {
-            // Use the Playnite ExtraMetadata location (same as Fullscreen SimpleControllerDialog)
-            // rather than Windows %TEMP%. Windows Defender real-time scanning of %TEMP% has been
-            // observed to interrupt yt-dlp's intermediate .part files, causing silent download
-            // failures on some user systems. The Roaming path is less aggressively scanned.
-            var tempDir = System.IO.Path.Combine(Constants.ExtensionDataPath(_playniteApi.Paths.ConfigurationPath), Constants.TempFolderName);
-            System.IO.Directory.CreateDirectory(tempDir);
-
-            // Create hash from song ID and source to ensure unique temporary filenames
-            // Note: SHA256 is used here ONLY for filename generation (not for security/encryption)
-            // It provides deterministic, collision-resistant filenames from song metadata
-            var hashInput = $"{song.Source}:{song.Id}";
-            var hash = BitConverter.ToString(
-                System.Security.Cryptography.SHA256.Create()
-                    .ComputeHash(System.Text.Encoding.UTF8.GetBytes(hashInput)))
-                .Replace("-", "");
-
-            // For KHInsider, song.Id is a relative path without extension
-            // Default to .mp3 and let the downloader determine the actual format
-            var extension = System.IO.Path.GetExtension(song.Id);
-            if (string.IsNullOrEmpty(extension))
-            {
-                // Default to .mp3 for previews (most common format)
-                // The actual file extension will be determined during download
-                extension = Constants.DefaultAudioExtension;
-            }
-
-            return System.IO.Path.Combine(tempDir, hash + extension);
-        }
-
-        // Cleans up all tracked preview files. Should be called when dialog closes.
+        // Stops the preview and deletes the downloaded ones. Should be called when dialog closes.
         public void CleanupPreviewFiles()
         {
-            try
-            {
-                // Stop any active preview first
-                StopPreview();
-                
-                // Delete all tracked preview files
-                foreach (var filePath in _previewFiles.ToList())
-                {
-                    try
-                    {
-                        if (System.IO.File.Exists(filePath))
-                        {
-                            System.IO.File.Delete(filePath);
-                        }
-                    }
-                    catch
-                    {
-                        // File may be locked or already deleted - ignore
-                    }
-                }
-                
-                _previewFiles.Clear();
-            }
-            catch
-            {
-                // Ignore errors during cleanup
-            }
+            StopPreview();
+            _previews.Clear();
         }
 
         public List<object> GetSelectedItems()
@@ -1155,6 +1014,14 @@ namespace UniPlaySong.ViewModels
                 _description = value;
                 OnPropertyChanged();
             }
+        }
+
+        // Its preview is loading or playing: the preview button stops it.
+        private bool _isPreviewing;
+        public bool IsPreviewing
+        {
+            get => _isPreviewing;
+            set { _isPreviewing = value; OnPropertyChanged(); }
         }
 
         public object Item { get; set; }

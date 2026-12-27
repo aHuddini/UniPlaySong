@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Playnite.SDK;
 using UniPlaySong.Common;
@@ -343,6 +344,7 @@ namespace UniPlaySong.Downloaders
                 };
 
                 using (var process = Process.Start(startInfo))
+                using (cancellationToken.Register(() => Task.Run(() => YtDlpTool.KillTree(process)))) // cancelled from the UI thread
                 {
                     if (process == null)
                     {
@@ -357,6 +359,7 @@ namespace UniPlaySong.Downloaders
                     // Wait with timeout
                     var timeout = isPreview ? 60000 : 300000; // 1 min for preview, 5 min for full
                     process.WaitForExit(timeout);
+                    if (cancellationToken.IsCancellationRequested) return false;
 
                     if (process.ExitCode != 0)
                     {
