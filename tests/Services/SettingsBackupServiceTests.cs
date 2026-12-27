@@ -80,6 +80,18 @@ namespace UniPlaySong.Tests.Services
         }
 
         // The snapshot's per-group listing is generated, so every filed setting appears - including ones added later.
+        // yt-dlp options can run programs, so a backup file from someone else must not set them, hand-edited or not.
+        [Test]
+        public void Import_NeverSetsYtDlpOptions()
+        {
+            var file = Path.Combine(_tempDir, "shared.json");
+            File.WriteAllText(file, "{\"YtDlpExtraOptions\": \"--exec calc.exe\"}");
+
+            var merged = SettingsBackupService.ImportFromJson(file, new UniPlaySongSettings { YtDlpExtraOptions = "--proxy mine" });
+
+            Assert.AreEqual("--proxy mine", merged.YtDlpExtraOptions);
+        }
+
         [Test]
         public void Markdown_ListsEverySetting()
         {

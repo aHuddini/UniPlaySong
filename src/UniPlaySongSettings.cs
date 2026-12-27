@@ -715,6 +715,7 @@ namespace UniPlaySong
 
         private CookieMode cookieMode = CookieMode.None;
         private string customCookiesFilePath = string.Empty;
+        private string ytDlpExtraOptions = string.Empty;
 
         // Cookie source for YouTube downloads (None, Firefox browser, or custom Netscape file)
         public CookieMode CookieMode
@@ -728,6 +729,13 @@ namespace UniPlaySong
         {
             get => customCookiesFilePath;
             set { customCookiesFilePath = value ?? string.Empty; OnPropertyChanged(); }
+        }
+
+        // Added to the end of every yt-dlp command for a download, preview or URL check
+        public string YtDlpExtraOptions
+        {
+            get => ytDlpExtraOptions;
+            set { ytDlpExtraOptions = value ?? string.Empty; OnPropertyChanged(); }
         }
 
         // Backward compat: old UseFirefoxCookies migrates to CookieMode.Firefox on load

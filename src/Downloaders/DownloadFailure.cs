@@ -7,7 +7,7 @@ namespace UniPlaySong.Downloaders
     // browser whose cookies yt-dlp could not read.
     public static class DownloadFailure
     {
-        public enum Kind { Unknown, Cookies, BrokenYtDlp, BotCheck, NoAudioFormats, Network, FFmpeg, Unavailable, Permission, DiskSpace }
+        public enum Kind { Unknown, BadOptions, Cookies, BrokenYtDlp, BotCheck, NoAudioFormats, Network, FFmpeg, Unavailable, Permission, DiskSpace }
 
         // The last download on THIS thread. A download runs start to finish on its caller's thread (yt-dlp is waited
         // on synchronously), so this stays right while batch downloads run several at once. Read it on the thread that
@@ -29,6 +29,9 @@ namespace UniPlaySong.Downloaders
             if (string.IsNullOrWhiteSpace(ytDlpError)) return Kind.Unknown;
             var e = ytDlpError.ToLowerInvariant();
 
+            // yt-dlp prints its usage only when it rejects the command line, before doing anything else.
+            if (e.Contains("usage: ") && e.Contains(": error: "))
+                return Kind.BadOptions;
             if (e.Contains("cookie database") || e.Contains("cookies database") || e.Contains("dpapi")
                 || e.Contains("failed to load cookies") || e.Contains("cookies are no longer valid"))
                 return Kind.Cookies;
@@ -56,6 +59,8 @@ namespace UniPlaySong.Downloaders
         {
             switch (kind)
             {
+                case Kind.BadOptions:
+                    return "yt-dlp didn't accept one of your extra options. Check them under Setup > Downloads.";
                 case Kind.Cookies:
                     return "yt-dlp couldn't read your browser's cookies. Close the browser and try again, or choose "
                         + "\"No cookies\" (or Firefox) under Setup > Downloads > Cookie Source.";

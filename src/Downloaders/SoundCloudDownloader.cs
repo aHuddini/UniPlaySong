@@ -21,21 +21,24 @@ namespace UniPlaySong.Downloaders
 
         private string _ytDlpPath;
         private string _ffmpegPath;
+        private string _extraOptions;
         private readonly ErrorHandlerService _errorHandler;
 
-        public SoundCloudDownloader(string ytDlpPath, string ffmpegPath, ErrorHandlerService errorHandler)
+        public SoundCloudDownloader(string ytDlpPath, string ffmpegPath, string extraOptions, ErrorHandlerService errorHandler)
         {
             _ytDlpPath = ytDlpPath;
             _ffmpegPath = ffmpegPath;
+            _extraOptions = extraOptions;
             _errorHandler = errorHandler;
         }
 
         // Live-updates the tool paths without recreating the downloader.
         // See YouTubeDownloader.UpdateSettings for the stale-reference context.
-        public void UpdateSettings(string ytDlpPath, string ffmpegPath)
+        public void UpdateSettings(string ytDlpPath, string ffmpegPath, string extraOptions)
         {
             _ytDlpPath = ytDlpPath;
             _ffmpegPath = ffmpegPath;
+            _extraOptions = extraOptions;
         }
 
         public string BaseUrl() => SoundCloudBaseUrl;
@@ -115,7 +118,7 @@ namespace UniPlaySong.Downloaders
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = _ytDlpPath,
-                    Arguments = arguments,
+                    Arguments = YtDlpTool.WithExtraOptions(arguments, _extraOptions),
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     CreateNoWindow = true,
@@ -192,7 +195,7 @@ namespace UniPlaySong.Downloaders
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = _ytDlpPath,
-                    Arguments = arguments,
+                    Arguments = YtDlpTool.WithExtraOptions(arguments, _extraOptions),
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     CreateNoWindow = true,
@@ -332,7 +335,7 @@ namespace UniPlaySong.Downloaders
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = _ytDlpPath,
-                    Arguments = arguments,
+                    Arguments = YtDlpTool.WithExtraOptions(arguments, _extraOptions),
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     CreateNoWindow = true,

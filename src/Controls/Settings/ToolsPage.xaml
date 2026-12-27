@@ -28,13 +28,20 @@
             <Border Style="{StaticResource UpsCard}">
                 <StackPanel>
                     <TextBlock Text="yt-dlp" Style="{StaticResource UpsCardTitle}"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <TextBox Style="{StaticResource UpsTextBox}" Text="{Binding Settings.YtDlpPath}" Width="330" Margin="0,0,8,0"/>
-                        <Button Content="Browse…" Style="{StaticResource UpsButton}"
+                    <TextBlock Text="{Binding YtDlpStatus}" Foreground="{Binding YtDlpStatusBrush}" TextWrapping="Wrap"
+                               Margin="0,0,0,8" FontWeight="SemiBold" FontSize="11.5"/>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="338"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource UpsTextBox}" Text="{Binding Settings.YtDlpPath}" Margin="0,0,8,0"/>
+                        <Button Grid.Column="1" Content="Browse…" Style="{StaticResource UpsButton}"
                                 Command="{Binding BrowseForYtDlpFile}"/>
-                        <TextBlock Text="{Binding YtDlpStatus}" Foreground="{Binding YtDlpStatusBrush}"
-                                   VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold" FontSize="11.5"/>
-                    </StackPanel>
+                        <Button Grid.Column="2" Content="Update" Style="{StaticResource UpsButton}" Margin="8,0,0,0"
+                                Command="{Binding UpdateYtDlp}" IsEnabled="{Binding CanUpdateYtDlp}"/>
+                    </Grid>
                     <TextBlock Style="{StaticResource UpsHintFlush}" Margin="0,0,0,0"
                                Text="Required for downloading music."/>
                 </StackPanel>
@@ -54,13 +61,17 @@
             <Border Style="{StaticResource UpsCard}">
                 <StackPanel>
                     <TextBlock Text="FFmpeg" Style="{StaticResource UpsCardTitle}"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <TextBox Style="{StaticResource UpsTextBox}" Text="{Binding Settings.FFmpegPath}" Width="330" Margin="0,0,8,0"/>
-                        <Button Content="Browse…" Style="{StaticResource UpsButton}"
+                    <TextBlock Text="{Binding FfmpegStatus}" Foreground="{Binding FfmpegStatusBrush}" TextWrapping="Wrap"
+                               Margin="0,0,0,8" FontWeight="SemiBold" FontSize="11.5"/>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="338"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Style="{StaticResource UpsTextBox}" Text="{Binding Settings.FFmpegPath}" Margin="0,0,8,0"/>
+                        <Button Grid.Column="1" Content="Browse…" Style="{StaticResource UpsButton}"
                                 Command="{Binding BrowseForFFmpegFile}"/>
-                        <TextBlock Style="{StaticResource UpsLabel}" Text="{Binding FfmpegStatus}" VerticalAlignment="Center"
-                                   Margin="12,0,0,0" FontWeight="SemiBold" FontSize="11.5"/>
-                    </StackPanel>
+                    </Grid>
                     <TextBlock Style="{StaticResource UpsHintFlush}" Margin="0,0,0,0"
                                Text="Required for downloads (audio extraction), and for normalization, conversion, silence trim, precise trim, audio repair and trailer audio."/>
                 </StackPanel>

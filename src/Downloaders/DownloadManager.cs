@@ -51,21 +51,21 @@ namespace UniPlaySong.Downloaders
             _zopharDownloader = new ZopharDownloader(httpClient, htmlWeb, errorHandler);
             var cookieMode = settings?.CookieMode ?? CookieMode.None;
             var customCookiesPath = settings?.CustomCookiesFilePath ?? string.Empty;
-            _ytDownloader = new YouTubeDownloader(httpClient, ytDlpPath, ffmpegPath, cookieMode, customCookiesPath, errorHandler);
-            _soundCloudDownloader = new SoundCloudDownloader(ytDlpPath, ffmpegPath, errorHandler);
+            _ytDownloader = new YouTubeDownloader(httpClient, ytDlpPath, ffmpegPath, cookieMode, customCookiesPath, settings?.YtDlpExtraOptions, errorHandler);
+            _soundCloudDownloader = new SoundCloudDownloader(ytDlpPath, ffmpegPath, settings?.YtDlpExtraOptions, errorHandler);
 
             Cleanup();
         }
 
         // Live-updates the YouTube + SoundCloud downloader configs (yt-dlp path, ffmpeg path, cookie mode, custom
-        // cookies file, encoding mode) without replacing this DownloadManager instance. Called from
+        // cookies file, extra options) without replacing this DownloadManager instance. Called from
         // UniPlaySong.OnSettingsChanged when any of those settings change, so downstream services
         // (DownloadDialogService, ControllerDialogHandler) that hold a reference to THIS DownloadManager keep working
         // with the new settings — no stale reference problem.
-        public void UpdateSettings(string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath)
+        public void UpdateSettings(string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath, string extraOptions)
         {
-            (_ytDownloader as YouTubeDownloader)?.UpdateSettings(ytDlpPath, ffmpegPath, cookieMode, customCookiesFilePath);
-            (_soundCloudDownloader as SoundCloudDownloader)?.UpdateSettings(ytDlpPath, ffmpegPath);
+            (_ytDownloader as YouTubeDownloader)?.UpdateSettings(ytDlpPath, ffmpegPath, cookieMode, customCookiesFilePath, extraOptions);
+            (_soundCloudDownloader as SoundCloudDownloader)?.UpdateSettings(ytDlpPath, ffmpegPath, extraOptions);
         }
 
         public IEnumerable<Album> GetAlbumsForGame(string gameName, Source source, CancellationToken cancellationToken, bool auto = false, bool skipCache = false)

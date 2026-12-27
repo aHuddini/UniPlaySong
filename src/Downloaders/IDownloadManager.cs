@@ -31,7 +31,7 @@ namespace UniPlaySong.Downloaders
         // Live-updates the YouTube + SoundCloud downloader configs without replacing this IDownloadManager instance.
         // Avoids stale-reference bugs in downstream services (DownloadDialogService, ControllerDialogHandler) that
         // capture _downloadManager at construction time.
-        void UpdateSettings(string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath);
+        void UpdateSettings(string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath, string extraOptions);
     }
 }
 

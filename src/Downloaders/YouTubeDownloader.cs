@@ -24,6 +24,7 @@ namespace UniPlaySong.Downloaders
         private string _ffmpegPath;
         private CookieMode _cookieMode;
         private string _customCookiesFilePath;
+        private string _extraOptions;
         private readonly ErrorHandlerService _errorHandler;
 
         // FFmpeg version-check cache. Probing ffmpeg -version on every DownloadSong call adds ~30-50ms per song; for a
@@ -33,13 +34,14 @@ namespace UniPlaySong.Downloaders
         private string _ffmpegProbedPath = null;
         private long _ffmpegProbedMtimeTicks = 0;
 
-        public YouTubeDownloader(HttpClient httpClient, string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath, ErrorHandlerService errorHandler)
+        public YouTubeDownloader(HttpClient httpClient, string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath, string extraOptions, ErrorHandlerService errorHandler)
         {
             _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
             _ytDlpPath = ytDlpPath;
             _ffmpegPath = ffmpegPath;
             _cookieMode = cookieMode;
             _customCookiesFilePath = customCookiesFilePath ?? string.Empty;
+            _extraOptions = extraOptions;
             _errorHandler = errorHandler ?? throw new ArgumentNullException(nameof(errorHandler));
         }
 
@@ -47,7 +49,7 @@ namespace UniPlaySong.Downloaders
         // DownloadManager.UpdateSettings when the user changes yt-dlp path / ffmpeg path / cookie mode / custom cookies
         // file in settings. Dialog code paths (DownloadDialogService, ControllerDialogHandler) hold the DownloadManager
         // from construction, so replacing it would leave them downloading with the OLD config.
-        public void UpdateSettings(string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath)
+        public void UpdateSettings(string ytDlpPath, string ffmpegPath, CookieMode cookieMode, string customCookiesFilePath, string extraOptions)
         {
             // Bust the ffmpeg version-check cache when the path changes so the new binary
             // gets probed on next download. mtime-based cache check inside the probe
@@ -62,6 +64,7 @@ namespace UniPlaySong.Downloaders
             _ffmpegPath = ffmpegPath;
             _cookieMode = cookieMode;
             _customCookiesFilePath = customCookiesFilePath ?? string.Empty;
+            _extraOptions = extraOptions;
         }
 
         public string BaseUrl() => YouTubeBaseUrl;
@@ -383,6 +386,8 @@ namespace UniPlaySong.Downloaders
                     arguments = $"-x --audio-format mp3 --audio-quality {quality}{clientOptions}{rateLimitOptions}{concurrentFragments}{preferFreeFormats}{postProcessorArgs}{performanceFlags}{sectionLimit}{previewFlags} --ffmpeg-location=\"{_ffmpegPath}\" -o \"{pathWithoutExt}.%(ext)s\" {YouTubeBaseUrl}/watch?v={song.Id}";
                 }
 
+                arguments = YtDlpTool.WithExtraOptions(arguments, _extraOptions);
+
                 // Ensure the target directory exists before yt-dlp tries to write to it. No write-test probe: yt-dlp itself
                 // reports an unwritable directory clearly, so a probe would only add disk I/O and AV-scanner work.
                 var targetDir = Path.GetDirectoryName(path);
@@ -505,7 +510,11 @@ namespace UniPlaySong.Downloaders
                             Logger.Error($"yt-dlp error output:\n{error}");
 
                             // Same classification the dialogs show; the log gets the long-form help.
-                            if (kind == DownloadFailure.Kind.Cookies)
+                            if (kind == DownloadFailure.Kind.BadOptions)
+                            {
+                                Logger.Error("Diagnosis: yt-dlp rejected its command line - check Setup > Downloads > Extra yt-dlp Options");
+                            }
+                            else if (kind == DownloadFailure.Kind.Cookies)
                             {
                                 Logger.Error($"Diagnosis: yt-dlp could not read browser cookies (cookie source: {_cookieMode}). "
                                     + "Close the browser and retry, or switch Setup > Downloads > Cookie Source to No cookies or Firefox. "

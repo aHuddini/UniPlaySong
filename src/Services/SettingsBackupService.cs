@@ -48,6 +48,8 @@ namespace UniPlaySong.Services
             nameof(UniPlaySongSettings.CelebrationSoundPath),
             nameof(UniPlaySongSettings.AbandonedSoundPath),
             nameof(UniPlaySongSettings.ControlUpDetectSoundPath),
+            // yt-dlp options can run programs (--exec), so a backup from someone else must never set them
+            nameof(UniPlaySongSettings.YtDlpExtraOptions),
             // IDs from this Playnite library: another library's games, statuses, genres etc. have different IDs
             nameof(UniPlaySongSettings.CustomRotationGameIds),
             nameof(UniPlaySongSettings.NostalgiaStatusIds),
@@ -76,7 +78,10 @@ namespace UniPlaySong.Services
 
         // Settings whose value should be redacted in Markdown snapshots (shown as "*****"). The field name itself is
         // still listed so support requests are informative ("yes, Last.fm is configured") without leaking secrets.
-        private static readonly string[] SensitiveFields = new string[0];
+        private static readonly string[] SensitiveFields = new[]
+        {
+            nameof(UniPlaySongSettings.YtDlpExtraOptions), // can hold a proxy or account password
+        };
 
         // === JSON Export ===
         // Writes a portable .json file containing all settings except machine-specific fields.
@@ -260,7 +265,7 @@ namespace UniPlaySong.Services
                     var prop = typeof(UniPlaySongSettings).GetProperty(name);
                     if (prop == null) continue;
                     object value = prop.GetValue(settings);
-                    if (SensitiveFields.Contains(name)) value = "*****";
+                    if (SensitiveFields.Contains(name) && !string.IsNullOrEmpty(value as string)) value = "*****";
                     else if (value is string path && MachineSpecificFields.Contains(name)) value = SanitizePath(path);
                     else if (value is List<string> paths && MachineSpecificFields.Contains(name)) value = string.Join(", ", paths.Select(SanitizePath));
                     AppendSettingRow(sb, Humanize(name), value);

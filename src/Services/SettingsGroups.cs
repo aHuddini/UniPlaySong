@@ -48,6 +48,7 @@ namespace UniPlaySong.Services
                     nameof(UniPlaySongSettings.MaxConcurrentDownloads),
                     nameof(UniPlaySongSettings.SearchCacheDurationDays),
                     nameof(UniPlaySongSettings.UseCustomHintsDatabase),
+                    nameof(UniPlaySongSettings.YtDlpExtraOptions),
                     nameof(UniPlaySongSettings.UseFirefoxCookies),
                     nameof(UniPlaySongSettings.WhitelistedYouTubeChannelIds),
                 },

@@ -1888,7 +1888,8 @@ namespace UniPlaySong
                     e.OldSettings.YtDlpPath != e.NewSettings.YtDlpPath ||
                     e.OldSettings.FFmpegPath != e.NewSettings.FFmpegPath ||
                     e.OldSettings.CookieMode != e.NewSettings.CookieMode ||
-                    e.OldSettings.CustomCookiesFilePath != e.NewSettings.CustomCookiesFilePath;
+                    e.OldSettings.CustomCookiesFilePath != e.NewSettings.CustomCookiesFilePath ||
+                    e.OldSettings.YtDlpExtraOptions != e.NewSettings.YtDlpExtraOptions;
 
                 if (downloadSettingsChanged && _downloadManager != null)
                 {
@@ -1899,7 +1900,8 @@ namespace UniPlaySong
                         e.NewSettings?.YtDlpPath,
                         e.NewSettings?.FFmpegPath,
                         e.NewSettings?.CookieMode ?? CookieMode.None,
-                        e.NewSettings?.CustomCookiesFilePath ?? string.Empty);
+                        e.NewSettings?.CustomCookiesFilePath ?? string.Empty,
+                        e.NewSettings?.YtDlpExtraOptions);
                 }
 
                 // Check if player backend needs switching (Live Effects, Visualizer, Peak Meter, True Crossfade, or Calm Down require NAudio)

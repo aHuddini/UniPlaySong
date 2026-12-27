@@ -344,7 +344,9 @@ namespace UniPlaySong.ViewModels
 
             var clientOptions = useRetryClients ? Constants.YtDlpRetryClientsOption : string.Empty;
 
-            return $"{cookiesArg}--dump-json --no-download{clientOptions}{rateLimitOptions} \"{url}\"";
+            return YtDlpTool.WithExtraOptions(
+                $"{cookiesArg}--dump-json --no-download{clientOptions}{rateLimitOptions} \"{url}\"",
+                _settingsService.Current?.YtDlpExtraOptions);
         }
 
         private VideoInfoResult GetVideoInfo(string videoId, CancellationToken cancellationToken)

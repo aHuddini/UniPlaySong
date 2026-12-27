@@ -1,0 +1,85 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace UniPlaySong.Downloaders
+{
+    // The yt-dlp.exe program itself: its version, its age, its self-update, and the user's extra options.
+    public static class YtDlpTool
+    {
+        // Tuning
+        private const int OutdatedAfterDays = 90;          // the age at which yt-dlp itself starts warning
+        private const int VersionTimeoutMs = 3000;
+        private const int UpdateTimeoutMs = 5 * 60 * 1000; // ~25 MB download, on slow connections too
+
+        // Versions are release dates ("2026.12.12"; nightlies append a time). Anything else counts as current.
+        public static bool IsOutdated(string version, DateTime today)
+        {
+            var date = string.Join(".", (version ?? string.Empty).Split('.').Take(3));
+            return DateTime.TryParseExact(date, "yyyy.MM.dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var released)
+                && (today.Date - released).TotalDays > OutdatedAfterDays;
+        }
+
+        // Null when yt-dlp doesn't start, answer in time, or succeed.
+        public static string QueryVersion(string ytDlpPath)
+        {
+            try
+            {
+                var run = Run(ytDlpPath, "--version", VersionTimeoutMs);
+                return run?.exitCode == 0 ? run.Value.output.Trim() : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        // Runs yt-dlp's own updater, which replaces the exe in place. Returns null on success, else why it failed.
+        public static string Update(string ytDlpPath)
+        {
+            try
+            {
+                var run = Run(ytDlpPath, "-U", UpdateTimeoutMs);
+                if (run == null) return "The update took too long.";
+                if (run.Value.exitCode == 0) return null;
+
+                var error = run.Value.error.Split('\n').LastOrDefault(l => l.StartsWith("ERROR:"));
+                return error?.Substring("ERROR:".Length).Trim() ?? $"yt-dlp stopped with code {run.Value.exitCode}.";
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
+
+        // The user's options go last, after the URL: yt-dlp lets a later option override an earlier one, and an
+        // unclosed quote can then only spoil the user's own part.
+        public static string WithExtraOptions(string arguments, string extraOptions) =>
+            string.IsNullOrWhiteSpace(extraOptions) ? arguments : $"{arguments} {extraOptions.Trim()}";
+
+        // Null when it ran past the timeout.
+        private static (int exitCode, string output, string error)? Run(string ytDlpPath, string arguments, int timeoutMs)
+        {
+            var info = new ProcessStartInfo(ytDlpPath, arguments)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using (var process = Process.Start(info))
+            {
+                var output = Task.Run(() => process.StandardOutput.ReadToEnd());
+                var error = Task.Run(() => process.StandardError.ReadToEnd());
+                if (!process.WaitForExit(timeoutMs))
+                {
+                    try { process.Kill(); } catch (InvalidOperationException) { } // it finished just now
+                    return null;
+                }
+                return (process.ExitCode, output.Result, error.Result);
+            }
+        }
+    }
+}

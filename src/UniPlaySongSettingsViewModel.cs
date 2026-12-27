@@ -697,6 +697,20 @@ namespace UniPlaySong
             );
         });
 
+        public ICommand UpdateYtDlp => new Common.RelayCommand<object>(async (a) =>
+        {
+            var path = Settings?.YtDlpPath;
+            CanUpdateYtDlp = false;
+            YtDlpStatus = "Updating…";
+            YtDlpStatusBrush = Brushes.Gray;
+
+            var failure = await System.Threading.Tasks.Task.Run(() => Downloaders.YtDlpTool.Update(path));
+
+            UpdateToolValidation(); // shows the version now installed, and allows another try
+            if (failure != null)
+                PlayniteApi.Dialogs.ShowErrorMessage($"yt-dlp couldn't be updated.\n\n{failure}", "UniPlaySong");
+        });
+
         public ICommand BrowseForFFmpegFile => new Common.RelayCommand<object>((a) =>
         {
             var errorHandler = plugin.GetErrorHandlerService();
@@ -3550,6 +3564,9 @@ namespace UniPlaySong
         private Brush _ytDlpStatusBrush = Brushes.Gray;
         public Brush YtDlpStatusBrush { get => _ytDlpStatusBrush; set { _ytDlpStatusBrush = value; OnPropertyChanged(); } }
 
+        private bool _canUpdateYtDlp;
+        public bool CanUpdateYtDlp { get => _canUpdateYtDlp; set { _canUpdateYtDlp = value; OnPropertyChanged(); } }
+
         private string _denoStatus = "";
         public string DenoStatus { get => _denoStatus; set { _denoStatus = value; OnPropertyChanged(); } }
 
@@ -3558,6 +3575,9 @@ namespace UniPlaySong
 
         private string _ffmpegStatus = "";
         public string FfmpegStatus { get => _ffmpegStatus; set { _ffmpegStatus = value; OnPropertyChanged(); } }
+
+        private Brush _ffmpegStatusBrush = Brushes.Gray;
+        public Brush FfmpegStatusBrush { get => _ffmpegStatusBrush; set { _ffmpegStatusBrush = value; OnPropertyChanged(); } }
 
         // Trailer-audio (Experimental) availability — gates the DeferToTrailerAudio setting. Evaluated on settings
         // open in UpdateToolValidation(). The feature needs FFmpeg to extract trailer audio, so the option is disabled
@@ -3596,6 +3616,7 @@ namespace UniPlaySong
         {
             var ytdlp = Settings?.YtDlpPath;
             var ytdlpExists = !string.IsNullOrWhiteSpace(ytdlp) && File.Exists(ytdlp);
+            CanUpdateYtDlp = ytdlpExists;
 
             if (!ytdlpExists)
             {
@@ -3629,6 +3650,7 @@ namespace UniPlaySong
             var ffmpeg = Settings?.FFmpegPath;
             var ffmpegConfigured = !string.IsNullOrWhiteSpace(ffmpeg) && File.Exists(ffmpeg);
             FfmpegStatus = ffmpegConfigured ? "✓ Found" : "✗ Not found";
+            FfmpegStatusBrush = ffmpegConfigured ? Brushes.MediumSeaGreen : Brushes.IndianRed;
 
             // Trailer-audio extraction needs FFmpeg configured. Use the same cheap path check as the status label above (no
             // process spawn) so the gate and the label agree and opening Settings never stalls. A present-but-broken FFmpeg
@@ -3637,7 +3659,7 @@ namespace UniPlaySong
             TrailerAudioFFmpegMissing = !ffmpegConfigured;
         }
 
-        // Runs `yt-dlp.exe --version` and returns "✓ Found · v<version>". Caches the version
+        // Runs `yt-dlp.exe --version` and returns "✓ Found · v<version>", or "⚠ Outdated · …". Caches the version
         // per-path so repeated settings opens don't re-shell. Failure modes (process won't
         // start, output unparseable) fall back to "✓ Found" without a version label.
         private (string status, Brush brush) ResolveYtDlpVersionStatus(string ytDlpPath)
@@ -3657,7 +3679,7 @@ namespace UniPlaySong
                 }
                 else
                 {
-                    version = QueryYtDlpVersion(ytDlpPath);
+                    version = Downloaders.YtDlpTool.QueryVersion(ytDlpPath);
                     if (!string.IsNullOrEmpty(version))
                     {
                         _cachedYtDlpVersionPath = ytDlpPath;
@@ -3671,42 +3693,15 @@ namespace UniPlaySong
                     return ("✓ Found", Brushes.MediumSeaGreen);
                 }
 
-                return ($"✓ Found · v{version}", Brushes.MediumSeaGreen);
+                return Downloaders.YtDlpTool.IsOutdated(version, DateTime.Today)
+                    ? ($"⚠ Outdated · v{version}", Brushes.Orange)
+                    : ($"✓ Found · v{version}", Brushes.MediumSeaGreen);
             }
             catch
             {
                 return ("✓ Found", Brushes.MediumSeaGreen);
             }
         }
-
-        // Spawns `yt-dlp.exe --version` and returns the trimmed stdout (a single line like
-        // "2025.12.08"). Returns null on any failure — caller treats null as "version unknown."
-        private static string QueryYtDlpVersion(string ytDlpPath)
-        {
-            try
-            {
-                var psi = new System.Diagnostics.ProcessStartInfo(ytDlpPath, "--version")
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                };
-                using (var proc = System.Diagnostics.Process.Start(psi))
-                {
-                    if (proc == null) return null;
-                    var stdout = proc.StandardOutput.ReadToEnd();
-                    if (!proc.WaitForExit(3000)) { try { proc.Kill(); } catch { } return null; }
-                    if (proc.ExitCode != 0) return null;
-                    return stdout?.Trim();
-                }
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
 
         public void CancelEdit()
         {

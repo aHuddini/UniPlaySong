@@ -37,6 +37,7 @@ namespace UniPlaySong.Tests.Downloaders
         }
 
         [TestCase("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser", DownloadFailure.Kind.BotCheck)]
+        [TestCase("\nUsage: yt-dlp.exe [OPTIONS] URL [URL...]\n\nyt-dlp.exe: error: no such option: --nonsense", DownloadFailure.Kind.BadOptions)]
         [TestCase("ERROR: [youtube] abc: Private video. Sign in if you've been granted access", DownloadFailure.Kind.Unavailable)]
         [TestCase("ERROR: [youtube] abc: Video unavailable", DownloadFailure.Kind.Unavailable)]
         [TestCase("WARNING: ios client https formats require a GVS PO Token. They will be skipped as they may yield HTTP Error 403.\nERROR: [youtube] abc: Requested format is not available.", DownloadFailure.Kind.NoAudioFormats)]
