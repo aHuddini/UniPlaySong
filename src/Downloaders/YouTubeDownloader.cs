@@ -176,27 +176,14 @@ namespace UniPlaySong.Downloaders
             return songs;
         }
 
-        // Downloads a song, retrying once with player_client pinned if the first attempt fails.
-        //
-        // YouTube serves some videos as m3u8/251 under yt-dlp's default client negotiation and then
-        // refuses the media fetch with a 403 — reported as "unable to download video data" on a full
-        // download, or as an ffmpeg-side 403 on a preview, where --download-sections hands the
-        // googlevideo URL to ffmpeg, which carries none of yt-dlp's session context. Pinning
-        // `android,ios,web` makes YouTube serve a progressive format that downloads cleanly.
-        //
-        // A retry rather than always pinning, because pinning is not free: with cookies it collapses
-        // to web-only and provokes the nsig JS challenge, which fails outright without a JS runtime
-        // (Deno/Node). Attempt 1 keeps the negotiation that already works for most videos, and only
-        // the videos YouTube actually refuses pay for a second attempt.
+        // Downloads a song, retrying once with other YouTube clients if the first attempt fails. YouTube can refuse
+        // one client's streams (no audio formats, or a 403 on the media itself) while serving another's.
         public bool DownloadSong(Song song, string path, CancellationToken cancellationToken, bool isPreview = false)
         {
-            if (TryDownloadSong(song, path, cancellationToken, isPreview, forceClientPin: false))
+            if (TryDownloadSong(song, path, cancellationToken, isPreview, useRetryClients: false))
                 return true;
 
-            // A retry can only help when it would send a DIFFERENT command, and only when the failure
-            // is the kind a different command can fix. Each skip is logged: a silent skip reads
-            // exactly like a retry that ran and failed, which is the wrong thing to conclude from a
-            // log when someone is working out why a download never recovered.
+            // Each skip is logged: a silent skip reads exactly like a retry that ran and failed.
             if (cancellationToken.IsCancellationRequested)
             {
                 Logger.DebugIf(LogPrefix, $"No fallback for '{song?.Name}': cancelled by user");
@@ -209,27 +196,19 @@ namespace UniPlaySong.Downloaders
                 return false;
             }
 
-            if (_cookieMode == CookieMode.None)
-            {
-                // Attempt 1 already pinned the clients here, so a retry would be byte-identical.
-                Logger.DebugIf(LogPrefix,
-                    $"No fallback for '{song?.Name}': player_client was already pinned on the primary attempt (no cookie mode)");
-                return false;
-            }
-
             Logger.DebugIf(LogPrefix,
-                $"Primary attempt failed for '{song?.Name}' (id={song?.Id}) — falling back to player_client=android,ios,web");
+                $"Primary attempt failed for '{song?.Name}' (id={song?.Id}) — retrying with other YouTube clients");
 
-            bool ok = TryDownloadSong(song, path, cancellationToken, isPreview, forceClientPin: true);
+            bool ok = TryDownloadSong(song, path, cancellationToken, isPreview, useRetryClients: true);
 
             Logger.DebugIf(LogPrefix, ok
-                ? $"Fallback SUCCEEDED for '{song?.Name}' — the primary client negotiation is being refused for this video"
-                : $"Fallback FAILED for '{song?.Name}' — both client configurations were refused");
+                ? $"Retry SUCCEEDED for '{song?.Name}' — YouTube is refusing yt-dlp's default clients for this video"
+                : $"Retry FAILED for '{song?.Name}' — both client configurations were refused");
 
             return ok;
         }
 
-        private bool TryDownloadSong(Song song, string path, CancellationToken cancellationToken, bool isPreview, bool forceClientPin)
+        private bool TryDownloadSong(Song song, string path, CancellationToken cancellationToken, bool isPreview, bool useRetryClients)
         {
             if (string.IsNullOrWhiteSpace(_ytDlpPath) || string.IsNullOrWhiteSpace(_ffmpegPath))
             {
@@ -355,25 +334,8 @@ namespace UniPlaySong.Downloaders
                 // container/decode does add up across an album.
                 var preferFreeFormats = isPreview ? string.Empty : " --prefer-free-formats";
 
-                // Anti-bot detection: player_client selection.
-                //
-                // COOKIE MODE: leave player_client unset entirely. yt-dlp auto-skips
-                // android/ios when cookies are present (those clients don't carry cookies), so forcing `android,ios,web`
-                // collapses to web-only and triggers the nsig JS challenge — which fails outright for users without a JS
-                // runtime (Deno). yt-dlp's own default rotation includes cookie-compatible clients (web_safari etc.) and adapts
-                // as YouTube changes faster than we ship; trust it.
-                //
-                // NO-COOKIE MODE: explicitly select clients because yt-dlp's defaults
-                // (android_vr,web,web_safari) hit 403/SABR walls in the wild. The `android,ios,web` triple still produces working URLs without
-                // cookies. Applied to both previews and full downloads — preview floor of
-                // ~5-6s on this path is the architectural limit yt-dlp imposes (multi-client
-                // negotiation + JS challenge solve), not something flag tweaks can lower.
-                // Tracked: https://github.com/yt-dlp/yt-dlp/issues/12482
-                // forceClientPin is the retry (see DownloadSong): the first attempt failed, so the
-                // trade-off above is worth taking rather than returning nothing at all.
-                string antiBotOptions = (_cookieMode != CookieMode.None && !forceClientPin)
-                    ? string.Empty
-                    : " --extractor-args \"youtube:player_client=android,ios,web\"";
+                // Empty on the first attempt, so yt-dlp picks the clients and a user's own yt-dlp.conf is honoured.
+                var clientOptions = useRetryClients ? Constants.YtDlpRetryClientsOption : string.Empty;
 
                 // Post-processor args ensure SDL_mixer / NAudio compatibility (-ar 48000 -ac 2). Single-pass MP3 postprocessor:
                 // folds the SDL/NAudio compatibility resample (-ar 48000 -ac 2) into yt-dlp's first encode pass. Saves ~1-2s
@@ -400,7 +362,7 @@ namespace UniPlaySong.Downloaders
                         case CookieMode.Opera:   cookiesArg = "--cookies-from-browser opera"; break;
                         default:                 cookiesArg = $"--cookies \"{_customCookiesFilePath}\""; break;
                     }
-                    arguments = $"{cookiesArg} -x --audio-format mp3 --audio-quality {quality}{antiBotOptions}{rateLimitOptions}{concurrentFragments}{preferFreeFormats}{postProcessorArgs}{performanceFlags}{cookiesSectionLimit} --no-playlist --ffmpeg-location=\"{_ffmpegPath}\" -o \"{pathWithoutExt}.%(ext)s\" {YouTubeBaseUrl}/watch?v={song.Id}";
+                    arguments = $"{cookiesArg} -x --audio-format mp3 --audio-quality {quality}{clientOptions}{rateLimitOptions}{concurrentFragments}{preferFreeFormats}{postProcessorArgs}{performanceFlags}{cookiesSectionLimit} --no-playlist --ffmpeg-location=\"{_ffmpegPath}\" -o \"{pathWithoutExt}.%(ext)s\" {YouTubeBaseUrl}/watch?v={song.Id}";
                 }
                 else
                 {
@@ -418,7 +380,7 @@ namespace UniPlaySong.Downloaders
                     // channel being downloaded when the URL happens to be a playlist URL for a game soundtrack.
                     var previewFlags = " --no-playlist";
 
-                    arguments = $"-x --audio-format mp3 --audio-quality {quality}{antiBotOptions}{rateLimitOptions}{concurrentFragments}{preferFreeFormats}{postProcessorArgs}{performanceFlags}{sectionLimit}{previewFlags} --ffmpeg-location=\"{_ffmpegPath}\" -o \"{pathWithoutExt}.%(ext)s\" {YouTubeBaseUrl}/watch?v={song.Id}";
+                    arguments = $"-x --audio-format mp3 --audio-quality {quality}{clientOptions}{rateLimitOptions}{concurrentFragments}{preferFreeFormats}{postProcessorArgs}{performanceFlags}{sectionLimit}{previewFlags} --ffmpeg-location=\"{_ffmpegPath}\" -o \"{pathWithoutExt}.%(ext)s\" {YouTubeBaseUrl}/watch?v={song.Id}";
                 }
 
                 // Ensure the target directory exists before yt-dlp tries to write to it. No write-test probe: yt-dlp itself
@@ -594,6 +556,11 @@ namespace UniPlaySong.Downloaders
                                 Logger.Error("");
                                 Logger.Error("Reference: https://github.com/yt-dlp/yt-dlp/issues/15012");
                             }
+                            else if (kind == DownloadFailure.Kind.NoAudioFormats)
+                            {
+                                Logger.Error("Diagnosis: YouTube returned no audio formats. Update yt-dlp (run: yt-dlp.exe -U) "
+                                    + "and keep deno.exe in the same folder. Reference: https://github.com/yt-dlp/yt-dlp/issues/12482");
+                            }
                             else if (kind == DownloadFailure.Kind.Network)
                             {
                                 Logger.Error("Diagnosis: Network/HTTP error - check internet connection or YouTube availability");
@@ -695,7 +662,7 @@ namespace UniPlaySong.Downloaders
                     // Which attempt produced this. Without it the log cannot distinguish a normal
                     // download from one the fallback rescued, so a creeping rise in fallback use —
                     // the signal that YouTube has shifted again — would be invisible.
-                    var attemptTag = forceClientPin ? " [via fallback: player_client pinned]" : " [primary]";
+                    var attemptTag = useRetryClients ? " [via retry clients]" : " [primary]";
                     Logger.DebugIf(LogPrefix, $"Downloaded {song.Name} ({fileInfo.Length} bytes){formatTag}{attemptTag}");
                     return true;
                 }

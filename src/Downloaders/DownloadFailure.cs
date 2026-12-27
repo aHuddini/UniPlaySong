@@ -7,7 +7,7 @@ namespace UniPlaySong.Downloaders
     // browser whose cookies yt-dlp could not read.
     public static class DownloadFailure
     {
-        public enum Kind { Unknown, Cookies, BrokenYtDlp, BotCheck, Network, FFmpeg, Unavailable, Permission, DiskSpace }
+        public enum Kind { Unknown, Cookies, BrokenYtDlp, BotCheck, NoAudioFormats, Network, FFmpeg, Unavailable, Permission, DiskSpace }
 
         // The last download on THIS thread. A download runs start to finish on its caller's thread (yt-dlp is waited
         // on synchronously), so this stays right while batch downloads run several at once. Read it on the thread that
@@ -36,6 +36,9 @@ namespace UniPlaySong.Downloaders
                 return Kind.BrokenYtDlp;
             if (e.Contains("sign in to confirm") || e.Contains("not a bot"))
                 return Kind.BotCheck;
+            // Before Network: yt-dlp's warnings above this error can mention "HTTP Error 403".
+            if (e.Contains("requested format is not available") || e.Contains("only images are available"))
+                return Kind.NoAudioFormats;
             if (e.Contains("unable to download") || e.Contains("http error") || e.Contains("network"))
                 return Kind.Network;
             if (e.Contains("ffmpeg") || e.Contains("postprocess"))
@@ -62,6 +65,9 @@ namespace UniPlaySong.Downloaders
                 case Kind.BotCheck:
                     return "YouTube asked to confirm you're not a bot. Make sure Deno is installed, update yt-dlp, "
                         + "or wait a few minutes and try again.";
+                case Kind.NoAudioFormats:
+                    return "YouTube offered no audio that this version of yt-dlp can use. Update yt-dlp, make sure "
+                        + "deno.exe is in the same folder, and try again.";
                 case Kind.Network:
                     return "YouTube couldn't be reached or refused the download. Check your connection and try again.";
                 case Kind.FFmpeg:

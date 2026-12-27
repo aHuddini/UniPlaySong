@@ -12,12 +12,16 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added `ThemePackAudioWatcher` on the active theme's `audio/` folder, alive only while Active Theme Music is the default source, so a pack's music swap crossfades in within half a second
 - Added the `thememusic/<path>`, `thememusic/clear` and `reloadthememusic` URIs: a theme plugin's music pick, saved per Fullscreen theme (`ThemeMusicOverrides`), audio files inside Playnite's data folder only
 - Added a card under Active Theme Music naming a theme pick or pack music in effect, with "Use the theme's background music" (drops the pick, or recycles the pack files)
+- Added a Deno status to Setup > Tools: found next to `yt-dlp.exe` or on the PATH, or where to put it (`DenoLocator`)
 - Added a log of other plugins' Harmony patches on UPS methods (`HarmonyPatchReport`), written at startup and shutdown, ungated when any exist
 - Added [THEME_PACK_INTEGRATION_GUIDE.md](docs/dev_docs/Theme%20Support/THEME_PACK_INTEGRATION_GUIDE.md) for pack systems and theme plugins
 
 ### Fixed
 
 - Fixed the Fullscreen game menu's Music Info Card and Play Next rows: they now render the theme's own `GameMenuExtensionsTemplate` (keeping Solaris's icon badge), and the menu opens with its first button focused (#103)
+- Fixed YouTube downloads, previews and URL checks failing without cookies: YouTube stopped serving audio to the pinned `android,ios,web` clients; yt-dlp now picks its own, and a user's `yt-dlp.conf` client choice applies (#107)
+- Fixed failed YouTube attempts not being retried in no-cookie mode: every mode now retries once with `web_embedded,mweb` (#107)
+- Fixed "Requested format is not available" giving no reason: dialogs, including Download From URL, now say to update yt-dlp (#107)
 
 ## [1.9.7] - 2026-12-05
 

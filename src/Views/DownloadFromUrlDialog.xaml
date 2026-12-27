@@ -145,7 +145,7 @@
                     <TextBlock Text="{Binding VideoTitle}"
                                FontWeight="SemiBold"
                                FontSize="13"
-                               TextTrimming="CharacterEllipsis">
+                               TextWrapping="Wrap">
                         <TextBlock.Foreground>
                             <SolidColorBrush Color="White" Opacity="0.87"/>
                         </TextBlock.Foreground>

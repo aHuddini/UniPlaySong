@@ -154,6 +154,11 @@ namespace UniPlaySong.Common
         
         #region Download Settings
 
+        // yt-dlp option for the one retry after a failed YouTube attempt. The first attempt names no clients: yt-dlp's
+        // own defaults follow YouTube's changes, and a pinned list goes stale (#107). These two get other stream types
+        // (HLS, progressive mp4) than the defaults do.
+        public const string YtDlpRetryClientsOption = " --extractor-args \"youtube:player_client=web_embedded,mweb\"";
+
         public const int MaxPreviewSongLengthMinutes = 8;  // songs longer than this get penalized in scoring
         public const int MaxAllowedSongDurationMinutes = 30; // songs exceeding this are rejected entirely
 

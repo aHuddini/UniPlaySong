@@ -3543,12 +3543,18 @@ namespace UniPlaySong
             ActiveThemeCopyResultIsError = false;
         }
 
-        // Tool path validation — checks if yt-dlp.exe and ffmpeg.exe exist at configured paths
+        // Tool path validation — checks if yt-dlp.exe and ffmpeg.exe exist at configured paths, and that yt-dlp can find deno.exe
         private string _ytDlpStatus = "";
         public string YtDlpStatus { get => _ytDlpStatus; set { _ytDlpStatus = value; OnPropertyChanged(); } }
 
         private Brush _ytDlpStatusBrush = Brushes.Gray;
         public Brush YtDlpStatusBrush { get => _ytDlpStatusBrush; set { _ytDlpStatusBrush = value; OnPropertyChanged(); } }
+
+        private string _denoStatus = "";
+        public string DenoStatus { get => _denoStatus; set { _denoStatus = value; OnPropertyChanged(); } }
+
+        private Brush _denoStatusBrush = Brushes.Gray;
+        public Brush DenoStatusBrush { get => _denoStatusBrush; set { _denoStatusBrush = value; OnPropertyChanged(); } }
 
         private string _ffmpegStatus = "";
         public string FfmpegStatus { get => _ffmpegStatus; set { _ffmpegStatus = value; OnPropertyChanged(); } }
@@ -3614,6 +3620,11 @@ namespace UniPlaySong
                     });
                 });
             }
+
+            var deno = Downloaders.DenoLocator.Find(ytdlp, Environment.GetEnvironmentVariable("PATH"));
+            var denoFound = deno != null;
+            DenoStatus = denoFound ? $"✓ Found · {deno}" : "✗ Not found. Put deno.exe in the same folder as yt-dlp.exe.";
+            DenoStatusBrush = denoFound ? Brushes.MediumSeaGreen : Brushes.IndianRed;
 
             var ffmpeg = Settings?.FFmpegPath;
             var ffmpegConfigured = !string.IsNullOrWhiteSpace(ffmpeg) && File.Exists(ffmpeg);

@@ -244,7 +244,14 @@ namespace UniPlaySong.ViewModels
                 _currentCts?.Cancel();
                 _currentCts = new CancellationTokenSource();
 
-                var videoInfo = await Task.Run(() => GetVideoInfo(_extractedVideoId, _currentCts.Token));
+                string reason = null;
+                var videoInfo = await Task.Run(() =>
+                {
+                    DownloadFailure.Reason = null;
+                    var info = GetVideoInfo(_extractedVideoId, _currentCts.Token);
+                    reason = DownloadFailure.Reason; // same thread as the yt-dlp run
+                    return info;
+                });
 
                 if (_currentCts.Token.IsCancellationRequested)
                     return;
@@ -263,7 +270,7 @@ namespace UniPlaySong.ViewModels
                     }
                     else
                     {
-                        ShowValidationError("Could not fetch video information. The video may be unavailable or restricted.");
+                        ShowValidationError(reason ?? "Could not fetch video information. The video may be unavailable or restricted.");
                     }
                     ShowProgress = false;
                 });
@@ -316,7 +323,7 @@ namespace UniPlaySong.ViewModels
 
         // Builds the --dump-json command for URL validation. Cookie handling must match YouTubeDownloader
         // for all six modes, or validation fails on a video that would then download fine.
-        private string BuildVideoInfoArguments(string url, string rateLimitOptions, CookieMode cookieMode, bool forceClientPin)
+        private string BuildVideoInfoArguments(string url, string rateLimitOptions, CookieMode cookieMode, bool useRetryClients)
         {
             string cookiesArg;
             switch (cookieMode)
@@ -335,11 +342,9 @@ namespace UniPlaySong.ViewModels
                 default: cookiesArg = string.Empty; break;
             }
 
-            var clientPin = (cookieMode != CookieMode.None && !forceClientPin)
-                ? string.Empty
-                : " --extractor-args \"youtube:player_client=android,ios,web\"";
+            var clientOptions = useRetryClients ? Constants.YtDlpRetryClientsOption : string.Empty;
 
-            return $"{cookiesArg}--dump-json --no-download{clientPin}{rateLimitOptions} \"{url}\"";
+            return $"{cookiesArg}--dump-json --no-download{clientOptions}{rateLimitOptions} \"{url}\"";
         }
 
         private VideoInfoResult GetVideoInfo(string videoId, CancellationToken cancellationToken)
@@ -359,39 +364,22 @@ namespace UniPlaySong.ViewModels
 
                 var currentCookieMode = _settingsService.Current?.CookieMode ?? CookieMode.None;
 
-                // Same client pinning YouTubeDownloader applies, and for the same reason: without it
-                // YouTube can refuse the request outright. This call is a separate yt-dlp invocation
-                // built here rather than in the downloader, so it does NOT inherit the downloader's
-                // options or its 403 fallback — it has to carry its own.
-                //
-                // No-cookie mode pins the clients up front (matching the downloader's primary
-                // attempt); cookie mode leaves them unset, because with cookies the triple collapses
-                // to web-only and provokes the nsig JS challenge, which fails without a JS runtime.
-                // A cookie-mode failure is retried below with the clients pinned.
-                var arguments = BuildVideoInfoArguments(url, rateLimitOptions, currentCookieMode, forceClientPin: false);
+                // Same two attempts as YouTubeDownloader.DownloadSong: yt-dlp's own clients, then the retry clients.
+                // This is a separate yt-dlp run, so it has to carry them itself.
+                var arguments = BuildVideoInfoArguments(url, rateLimitOptions, currentCookieMode, useRetryClients: false);
 
                 var primary = RunVideoInfo(ytDlpPath, arguments, videoId, cancellationToken);
                 if (primary != null || cancellationToken.IsCancellationRequested)
                     return primary;
 
-                // Same fallback the downloader applies (see YouTubeDownloader.DownloadSong): when the
-                // default negotiation is refused, retry once with the clients pinned. Skipped in
-                // no-cookie mode, where the primary attempt already pinned them and the retry would
-                // send an identical command.
-                if (currentCookieMode == CookieMode.None)
-                {
-                    Logger.DebugIf(LogPrefix, "No fallback for video info: player_client was already pinned on the primary attempt (no cookie mode)");
-                    return null;
-                }
+                Logger.DebugIf(LogPrefix, "Primary video-info attempt failed — retrying with other YouTube clients");
 
-                Logger.DebugIf(LogPrefix, "Primary video-info attempt failed — falling back to player_client=android,ios,web");
-
-                var fallbackArgs = BuildVideoInfoArguments(url, rateLimitOptions, currentCookieMode, forceClientPin: true);
+                var fallbackArgs = BuildVideoInfoArguments(url, rateLimitOptions, currentCookieMode, useRetryClients: true);
                 var fallback = RunVideoInfo(ytDlpPath, fallbackArgs, videoId, cancellationToken);
 
                 Logger.DebugIf(LogPrefix, fallback != null
-                    ? "Video-info fallback SUCCEEDED — the primary client negotiation is being refused for this video"
-                    : "Video-info fallback FAILED — both client configurations were refused");
+                    ? "Video-info retry SUCCEEDED — YouTube is refusing yt-dlp's default clients for this video"
+                    : "Video-info retry FAILED — both client configurations were refused");
 
                 return fallback;
             }
@@ -456,6 +444,7 @@ namespace UniPlaySong.ViewModels
 
                     if (process.ExitCode != 0)
                     {
+                        DownloadFailure.Reason = DownloadFailure.Describe(DownloadFailure.Classify(error));
                         Logger.Error($"yt-dlp failed to get video info: {error}");
                         // The command and working directory, matching what YouTubeDownloader logs on
                         // failure: the two things that differ between a normal and a portable install.
