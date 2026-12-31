@@ -17,6 +17,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Added Setup > Downloads > Extra yt-dlp Options, appended to every download, preview and URL check; kept out of settings export and import because options like `--exec` run programs
 - Added instant replay of song previews: finished previews stay cached until the download dialog closes, so a second listen skips the download (#106)
 - Added a per-game list for Radio Mode playing through games (`RadioPlayThroughGameIds`): set in Pauses > Common Events or the game menu, for one or several games; the every-game switch still overrides it (#104)
+- Added the `playfile/<path>` URI for file managers and theme plugins: plays one audio file, then returns to the interrupted music or radio; any supported audio format except chiptunes and PSF, no network share paths
 - Added a log of other plugins' Harmony patches on UPS methods (`HarmonyPatchReport`), written at startup and shutdown, ungated when any exist
 - Added [THEME_PACK_INTEGRATION_GUIDE.md](docs/dev_docs/Theme%20Support/THEME_PACK_INTEGRATION_GUIDE.md) for pack systems and theme plugins
 

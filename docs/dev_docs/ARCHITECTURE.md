@@ -535,6 +535,12 @@ Enables external tools to control playback via Playnite's `playnite://` URI prot
 | `restart` | Restart current song from beginning |
 | `stop` | Stop playback entirely |
 | `volume/{0-100}` | Set volume (divided by `Constants.VolumeDivisor` for 0.0–1.0 range) |
+| `playfile/{path}` | Play one audio file, then return to the interrupted music (`MusicPlaybackService.PlayFile`) |
+| `thememusic/{path}`, `thememusic/clear`, `reloadthememusic` | Set, drop or re-check the active theme's music — see [THEME_PACK_INTEGRATION_GUIDE.md](Theme%20Support/THEME_PACK_INTEGRATION_GUIDE.md) |
+
+Every command: [EXTERNAL_CONTROL.md](../EXTERNAL_CONTROL.md).
+
+**File paths from a URI:** any web page can open a `playnite://` link, so `PlayniteThemeHelper.IsAllowedFile` checks a path before the file system is touched; even `File.Exists` on a UNC path sends the user's Windows credentials to that host. `playfile` goes by file type, anywhere on a drive letter. `thememusic` also requires Playnite's own data folders, because its pick is saved and replayed every session.
 
 **Lifecycle:**
 - Registered in `OnApplicationStarted()` via `PlayniteApi.UriHandler.RegisterSource("uniplaysong", ...)`

@@ -153,6 +153,139 @@ namespace UniPlaySong.Tests.Services
             });
         }
 
+        // --- PlayFile (playnite://uniplaysong/playfile) ---
+
+        private string NewSong(string name)
+        {
+            Directory.CreateDirectory(_tempDir);
+            var path = Path.Combine(_tempDir, name);
+            File.WriteAllBytes(path, new byte[] { 0 });
+            return path;
+        }
+
+        // The game's own song is playing; "loaded" is false whenever the test wants a start without a fade to wait for.
+        private (MusicPlaybackService Service, Mock<IMusicPlayer> Player, Game Game, string GameSong, Action<bool> SetLoaded) PlayingAGameSong()
+        {
+            var fileService = new GameMusicFileService(_tempDir);
+            var game = new Game("Test Game") { Id = Guid.NewGuid() };
+            var dir = fileService.GetGameMusicDirectory(game);
+            Directory.CreateDirectory(dir);
+            var song = Path.Combine(dir, "a.mp3");
+            File.WriteAllBytes(song, new byte[] { 0 });
+            bool loaded = false;
+            var player = new Mock<IMusicPlayer>();
+            player.SetupGet(p => p.IsLoaded).Returns(() => loaded);
+            player.SetupGet(p => p.IsActive).Returns(() => loaded);
+            var service = new MusicPlaybackService(player.Object, fileService);
+            service.MarkInitializationComplete();
+            service.PlayGameMusic(game, new UniPlaySongSettings());
+            Assume.That(service.CurrentSongPath, Is.EqualTo(song), "setup: the game's song plays");
+            return (service, player, game, song, v => loaded = v);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PlayFile_PlaysOnce_ThenTheGamesMusicReturns(bool skipped)
+        {
+            var (service, player, game, gameSong, _) = PlayingAGameSong();
+            var file = NewSong("picked.mp3");
+
+            Assert.IsTrue(service.PlayFile(file, game));
+            Assert.AreEqual(file, service.CurrentSongPath);
+
+            if (skipped) service.SkipToNextSong();
+            else player.Raise(p => p.MediaEnded += null, player.Object, EventArgs.Empty);
+
+            Assert.AreEqual(gameSong, service.CurrentSongPath);
+            player.Verify(p => p.Load(file), Times.Once, "once, not looped");
+        }
+
+        // Playnite repeats PlayGameMusic for the selected game on window, video and view events.
+        [Test]
+        public void PlayFile_SurvivesRepeatedCallsForTheSameGame_ButNotAnotherGame()
+        {
+            var (service, player, game, gameSong, setLoaded) = PlayingAGameSong();
+            var file = NewSong("picked.mp3");
+            service.PlayFile(file, game);
+            setLoaded(true);
+
+            service.PlayGameMusic(game, new UniPlaySongSettings());
+            service.PlayGameMusic(null, new UniPlaySongSettings());
+            Assert.AreEqual(file, service.CurrentSongPath, "same game, or the selection cleared");
+
+            setLoaded(false);
+            service.PlayGameMusic(new Game("Other") { Id = Guid.NewGuid() }, new UniPlaySongSettings { EnableDefaultMusic = false });
+            Assert.AreNotEqual(file, service.CurrentSongPath, "another game was picked");
+        }
+
+        [Test]
+        public void PlayFile_WithNothingPlayingBefore_StopsAtTheEnd()
+        {
+            var player = new Mock<IMusicPlayer>();
+            var service = CreateService(player.Object);
+            service.MarkInitializationComplete();
+            var file = NewSong("picked.mp3");
+
+            Assert.IsTrue(service.PlayFile(file, null));
+            player.Raise(p => p.MediaEnded += null, player.Object, EventArgs.Empty);
+
+            Assert.IsNull(service.CurrentSongPath);
+            player.Verify(p => p.Load(file), Times.Once);
+        }
+
+        // A manual pause and a focus loss give way to an explicit request; a running game or a locked PC does not.
+        [TestCase(PauseSource.Manual, true)]
+        [TestCase(PauseSource.FocusLoss, true)]
+        [TestCase(PauseSource.GameStarting, false)]
+        [TestCase(PauseSource.SystemLock, false)]
+        public void PlayFile_RespectsThePausesThatMeanNotNow(PauseSource source, bool plays)
+        {
+            var (service, player, game, _, _) = PlayingAGameSong();
+            var file = NewSong("picked.mp3");
+            service.AddPauseSourceImmediate(source);
+
+            Assert.AreEqual(plays, service.PlayFile(file, game));
+
+            player.Verify(p => p.Load(file), plays ? Times.Once() : Times.Never());
+            Assert.AreEqual(!plays, service.IsPaused);
+        }
+
+        [Test]
+        public void PlayFile_InRadioMode_PlaysNextAndTheRadioCarriesOn()
+        {
+            var songs = new System.Collections.Generic.List<string> { NewSong("a.mp3"), NewSong("b.mp3"), NewSong("c.mp3") };
+            var file = NewSong("picked.mp3");
+            var player = new Mock<IMusicPlayer>();
+            var service = CreateService(player.Object);
+            service.MarkInitializationComplete();
+            service.SetRadioSongPoolProvider((source, s) => songs);
+            service.StartRadioPlayback(new UniPlaySongSettings { RadioModeEnabled = true });
+
+            Assert.IsTrue(service.PlayFile(file, null));
+            Assert.AreEqual(file, service.CurrentSongPath);
+            player.Raise(p => p.MediaEnded += null, player.Object, EventArgs.Empty);
+
+            Assert.Contains(service.CurrentSongPath, songs);
+            Assert.IsTrue(service.IsInRadioMode);
+        }
+
+        // Spotify Radio steps aside for the file, and takes over again after it.
+        [Test]
+        public void PlayFile_DuringSpotifyRadio_YieldsUntilItEnds()
+        {
+            var player = new Mock<IMusicPlayer>();
+            var service = CreateService(player.Object);
+            service.MarkInitializationComplete();
+            var game = new Game("Chrono Trigger") { Id = Guid.NewGuid() };
+            service.PlayGameMusic(game, new UniPlaySongSettings { RadioModeEnabled = true, RadioMusicSource = RadioMusicSource.Spotify });
+
+            service.PlayFile(NewSong("picked.mp3"), game);
+            Assert.IsTrue(service.IsRadioYieldedToGameMusic);
+            player.Raise(p => p.MediaEnded += null, player.Object, EventArgs.Empty);
+
+            Assert.IsFalse(service.IsRadioYieldedToGameMusic);
+        }
+
         // --- ReplacePlayer ---
 
         // A backend swap (Live Effects / Calm Down / EQ toggle, chiptune switch) replaces only the player. The service

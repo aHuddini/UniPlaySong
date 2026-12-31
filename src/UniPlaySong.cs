@@ -3125,7 +3125,8 @@ namespace UniPlaySong
             // (play/pause/stop/restart/volume) still go straight to _playbackService.
             _externalControlService = new Services.ExternalControlService(
                 _playbackService, _activeMediaService, _api, _jingleService, () => _settings,
-                () => _spotifyControlService, SetThemeMusicOverride);
+                () => _spotifyControlService, SetThemeMusicOverride,
+                path => _playbackService?.PlayFile(path, SelectedGames?.FirstOrDefault() ?? _playbackService.CurrentGame) == true);
 
             // 1s position poll — runs ONLY while there is active media and it is playing.
             _activeMediaPollTimer = new System.Windows.Threading.DispatcherTimer(

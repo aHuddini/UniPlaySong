@@ -147,6 +147,7 @@ namespace UniPlaySong.Services
                 if (_currentSongPathBacking != value)
                 {
                     _currentSongPathBacking = value;
+                    if (value != null && value != _requestedFile) _requestedFile = null; // another song took over
 
                     // Update cached default music check whenever path changes
                     _isCurrentSongDefaultMusic = IsDefaultMusicPath(value, _currentSettings);
@@ -876,6 +877,19 @@ namespace UniPlaySong.Services
 
         public void PlayGameMusic(Game game, UniPlaySongSettings settings, bool forceReload)
         {
+            // Playnite repeats this call for the same game (window restored, video stopped, view changed). None of those
+            // may cut off a requested file; picking another game does.
+            if (_requestedFile != null)
+            {
+                bool filePlaying = _musicPlayer?.IsLoaded == true || _fader?.IsSwitchInFlight == true;
+                if (filePlaying && !forceReload && (game == null || game.Id == _requestedFileGame?.Id))
+                {
+                    _fileLogger?.Debug("PlayGameMusic: a requested file is playing - left alone");
+                    return;
+                }
+                _requestedFile = null;
+            }
+
             // Any decision about what to play supersedes a deferred start still in flight.
             System.Threading.Interlocked.Increment(ref _playbackGeneration);
 
@@ -1841,6 +1855,7 @@ namespace UniPlaySong.Services
             try
             {
                 System.Threading.Interlocked.Increment(ref _playbackGeneration);
+                DropRequestedFile();
                 // Banked before Close() below wipes the player's Source - and as an early exit,
                 // because nothing about a stop says the track had finished.
                 _listening?.Abandon();
@@ -1873,6 +1888,7 @@ namespace UniPlaySong.Services
         private void FadeOutAndStop()
         {
             System.Threading.Interlocked.Increment(ref _playbackGeneration);
+            DropRequestedFile();
             CancelSongEndFade();
             bool playerActive = (_musicPlayer?.IsLoaded ?? false) || (_musicPlayer?.IsActive ?? false);
 
@@ -2020,6 +2036,13 @@ namespace UniPlaySong.Services
             if (_musicPlayer is NAudioMusicPlayer naudioForSkip)
             {
                 naudioForSkip.CancelCrossfade();
+            }
+
+            if (_requestedFile != null)
+            {
+                RemovePauseSource(Models.PauseSource.Manual);
+                EndRequestedFile();
+                return;
             }
 
             // Radio Mode: skip within the radio pool
@@ -2366,6 +2389,116 @@ namespace UniPlaySong.Services
             RemovePauseSource(Models.PauseSource.Manual); // an explicit pick, like Skip
             PlayGameMusic(game, _currentSettings, forceReload: true);
             _requestedSong = null; // unused (e.g. radio kept playing): never leak into a later selection
+        }
+
+        private string _requestedFile;    // set while a file asked for by path is the current song (PlayFile)
+        private Game _requestedFileGame;  // selected when it was asked for
+        private bool _returnAfterFile;    // false: nothing was playing before it, so stop when it ends
+
+        public bool PlayFile(string path, Game selectedGame)
+        {
+            _windowStateVerifier?.Invoke();
+
+            // An explicit request, like the "play" URI: it lifts a manual pause and a focus loss (the program asking has the
+            // focus), but never the pauses that mean "not now".
+            var holding = _activePauseSources.Where(s => s != PauseSource.Manual && s != PauseSource.FocusLoss).ToList();
+            if (!_initializationComplete || holding.Count > 0)
+            {
+                _fileLogger?.Debug($"PlayFile: not now ({(_initializationComplete ? string.Join(", ", holding) : "still starting")})");
+                return false;
+            }
+
+            _fileLogger?.Info($"PlayFile: '{Path.GetFileName(path)}'");
+            bool hadMusic = !HasPauseSource(PauseSource.Manual)
+                && (_currentSongPath != null || _deferredGame != null || _isPlayingDefaultMusic || _currentSettings?.SpotifyRadioMode == true);
+            _deferredGame = null; // or lifting the focus loss would start it
+            _deferredSettings = null;
+            NotifyManualStart();
+            RemovePauseSource(PauseSource.FocusLoss);
+
+            // UPS's own radio takes it as its next song and carries on from there
+            if (_isInRadioMode && _currentSettings?.RadioModeEnabled == true && _radioSongPoolProvider != null)
+                return PlayRadioQueued(path);
+
+            RemovePauseSource(PauseSource.Manual);
+            System.Threading.Interlocked.Increment(ref _playbackGeneration);
+            _crossfadeCoordinator?.Cancel();
+            (_musicPlayer as NAudioMusicPlayer)?.CancelCrossfade();
+
+            // A second file while one plays keeps what the first one interrupted
+            if (_requestedFile == null)
+            {
+                _returnAfterFile = hadMusic;
+                if (_isPlayingDefaultMusic && _isCurrentSongDefaultMusic)
+                    _defaultMusicPausedOnTime = _musicPlayer.CurrentTime ?? default;
+                RememberTrackBeforeRadio(_currentSettings);
+            }
+            _requestedFile = path;
+            _requestedFileGame = selectedGame;
+            _isPlayingDefaultMusic = false;
+            _radioYieldedToGameMusic = true; // Spotify ducks while it plays
+
+            if (_musicPlayer.IsActive || _musicPlayer.IsLoaded)
+            {
+                OnSongChanged?.Invoke(path); // the UI follows at once, not after the fade
+                _fader.Switch(
+                    stopAction: () =>
+                    {
+                        StopPreviewTimer();
+                        CancelSongEndFade();
+                        _musicPlayer.Close();
+                        _currentSongPath = null;
+                        ClearAllPauseSources();
+                    },
+                    preloadAction: () => SchedulePreload(path),
+                    playAction: () =>
+                    {
+                        _musicPlayer.Load(path);
+                        _musicPlayer.Volume = 0;
+                        _currentSongPath = path;
+                        ClearAllPauseSources();
+                        if (!_isPaused) // a pause can arrive during the fade; lifting it starts the song
+                        {
+                            _musicPlayer.Play();
+                            MarkSongStart();
+                        }
+                        OnMusicStarted?.Invoke(_currentSettings);
+                    });
+            }
+            else
+            {
+                LoadAndPlayFile(path);
+                _currentSongPath = path;
+                MarkSongStart();
+                OnMusicStarted?.Invoke(_currentSettings);
+            }
+            OnPlaybackStateChanged?.Invoke();
+            return true;
+        }
+
+        // The requested file ended or was skipped: back to what the selected game would play now, radio included.
+        private void EndRequestedFile()
+        {
+            var game = _returnAfterFile ? _requestedFileGame : null;
+            DropRequestedFile();
+            if (game != null)
+            {
+                _currentSongPath = null; // so a song that happens to be this same file starts again
+                PlayGameMusic(game, _currentSettings);
+            }
+            else
+            {
+                FadeOutAndStop();
+                OnMusicStopped?.Invoke(_currentSettings);
+            }
+            OnPlaybackStateChanged?.Invoke(); // Spotify Radio takes over again without waiting for its timer
+        }
+
+        private void DropRequestedFile()
+        {
+            if (_requestedFile == null) return;
+            _requestedFile = null;
+            _radioYieldedToGameMusic = false;
         }
 
         // The game track radio interrupted, so turning radio off returns to it instead of making a fresh pick
@@ -2753,12 +2886,15 @@ namespace UniPlaySong.Services
                Deliberately NOT hooked lower down: the backends raise their end-of-song events on
                the SDL2 audio callback thread and the NAudio mixer thread respectively, and both
                marshal to the dispatcher before anything here runs. */
+            // A requested file is not the selected game's music: no game credit, no preview cut, no crossfade into its songs
+            bool isRequestedFile = _requestedFile != null;
+            bool noGame = _isPlayingDefaultMusic || isRequestedFile;
             _listening?.Begin(
                 _currentSongPath,
-                _isPlayingDefaultMusic ? null : _currentGame?.Id.ToString(),
-                _isPlayingDefaultMusic ? null : _currentGame?.Name);
+                noGame ? null : _currentGame?.Id.ToString(),
+                noGame ? null : _currentGame?.Name);
 
-            if (_currentSettings?.EnablePreviewMode == true &&
+            if (_currentSettings?.EnablePreviewMode == true && !isRequestedFile &&
                 !_isPlayingDefaultMusic &&
                 !_isCurrentSongDefaultMusic)
             {
@@ -2768,7 +2904,7 @@ namespace UniPlaySong.Services
 
             // Dispatch between sequential fade-out-before-end (EnableTrueCrossfade off) and true crossfade. When the
             // setting is off, the sequential path is untouched — the isolation contract.
-            if (_currentSettings?.EnableTrueCrossfade == true && _musicPlayer is NAudioMusicPlayer)
+            if (_currentSettings?.EnableTrueCrossfade == true && !isRequestedFile && _musicPlayer is NAudioMusicPlayer)
             {
                 _crossfadeCoordinator?.ScheduleCrossfade(PickNextSongForCrossfade);
             }
@@ -3036,7 +3172,7 @@ namespace UniPlaySong.Services
         private bool ShouldRestartForPreview()
         {
             // Preview mode only applies to game music (not default music)
-            if (_isPlayingDefaultMusic || _isCurrentSongDefaultMusic)
+            if (_isPlayingDefaultMusic || _isCurrentSongDefaultMusic || _requestedFile != null)
             {
                 return false;
             }
@@ -3107,6 +3243,12 @@ namespace UniPlaySong.Services
                     // If SuppressAutoLoop is set, an external handler manages playback
                     if (SuppressAutoLoop)
                     {
+                        return;
+                    }
+
+                    if (_requestedFile != null)
+                    {
+                        EndRequestedFile();
                         return;
                     }
 

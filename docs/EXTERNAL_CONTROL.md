@@ -17,6 +17,7 @@ Control UniPlaySong playback via Playnite's `playnite://` URI protocol. Works fr
 | Set Volume | `playnite://uniplaysong/volume/{0-100}` | Set volume to a value between 0 and 100. |
 | Seek | `playnite://uniplaysong/seek/{seconds}` | Skip forward (positive) or back (negative) within the current song, e.g. `seek/10`, `seek/-10`. Works for UPS music and Spotify; ignored for chiptunes and PSF. |
 | Seek To | `playnite://uniplaysong/seekto/{0-100}` | Jump to a point in the current song, as a percentage of its length. |
+| Play File (v1.9.8+) | `playnite://uniplaysong/playfile/{url-encoded full path}` | Play one audio file, then go back to what was playing. Any song on the PC or a mapped drive; not `\\server\share` paths, chiptunes or PSF. [Details](dev_docs/Theme%20Support/THEME_INTEGRATION_GUIDE.md#play-a-file-v198) |
 
 ## Sound events (for other extensions)
 
@@ -40,6 +41,7 @@ which sound *would* play: [ACHIEVEMENT_SOUND_INTEGRATION.md](dev_docs/features/A
 - **Stream Deck** — Set a button's action to "Open URL" and paste the URI
 - **AutoHotkey** — `Run, playnite://uniplaysong/pause`
 - **PowerShell** — `Start-Process "playnite://uniplaysong/skip"`
+- **PowerShell, play a file** — `Start-Process ("playnite://uniplaysong/playfile/" + [uri]::EscapeDataString("D:\Music\My Song.flac"))`
 - **Windows Run (Win+R)** — Type the URI and press Enter
 - **Desktop Shortcut** — Right-click desktop > New Shortcut > paste the URI as the target
 - **Batch File** — `start playnite://uniplaysong/volume/50`

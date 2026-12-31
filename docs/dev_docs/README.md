@@ -44,7 +44,7 @@ theme developers integrating *with* UPS want [THEME_INTEGRATION_GUIDE.md](Theme%
 
 ## Other locations
 
-- `docs/EXTERNAL_CONTROL.md` — the localhost control API (StreamDeck, AutoHotkey, Touch Portal).
+- `docs/EXTERNAL_CONTROL.md` — every `playnite://uniplaysong/...` command (Stream Deck, AutoHotkey, scripts, other extensions).
 - `docs/archive/` — shipped design/plan documents and historical session notes, kept for provenance. Not maintained.
 - `docs/dev_docs/features/` — per-feature deep-dives. Cross-cutting reference (architecture, technical, build, dependencies) stays at this level.
 - `docs/dev_docs/Theme Support/` — the theme-developer contract. It lives under dev_docs because theme integration is a coding task, not a settings one.
@@ -61,4 +61,4 @@ theme developers integrating *with* UPS want [THEME_INTEGRATION_GUIDE.md](Theme%
 
 ---
 
-**Last updated**: 2026-12-06 · **Covers**: v1.9.8
+**Last updated**: 2026-12-30 · **Covers**: v1.9.8

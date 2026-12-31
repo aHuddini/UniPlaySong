@@ -115,12 +115,23 @@ namespace UniPlaySong.Common
         //   is refused BEFORE the file system is touched: even File.Exists on a UNC path opens an SMB connection that
         //   sends the user's NTLM credentials to that host.
         public static bool IsThemeMusicFile(string path)
+            => IsAllowedFile(path, ext => Array.IndexOf(SupportedExtensions, ext.ToLowerInvariant()) >= 0, onlyPlayniteData: true);
+
+        // True for a file playnite://uniplaysong/playfile/<path> may play: decided by file type, wherever the file is
+        // (owner's choice: a file manager's songs can be anywhere). Unlike a theme music pick it plays once and is never
+        // saved. Network share and device paths are still refused, for the credentials reason above; a mapped drive is a
+        // server the user already signed in to. No emulated formats: they need the other player, and swapping it stops
+        // the music this is meant to return to.
+        public static bool IsPlayableFile(string path)
+            => IsAllowedFile(path, ext => Constants.SupportedAudioExtensionsLowercase.Contains(ext) && !Audio.EmulatedFormats.Contains(ext), onlyPlayniteData: false);
+
+        private static bool IsAllowedFile(string path, Func<string, bool> isSupported, bool onlyPlayniteData)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(path) || path.StartsWith(@"\\") || path.StartsWith("//"))
                     return false;
-                if (Array.IndexOf(SupportedExtensions, Path.GetExtension(path).ToLowerInvariant()) < 0)
+                if (!isSupported(Path.GetExtension(path)))
                     return false;
 
                 // "C:\..." only: a drive letter, colon, separator - not relative, not drive-relative ("C:music.mp3").
@@ -128,6 +139,8 @@ namespace UniPlaySong.Common
                 if (path.Length < 3 || !char.IsLetter(path[0]) || path[1] != ':' || (path[2] != '\\' && path[2] != '/'))
                     return false;
                 var full = Path.GetFullPath(path);
+                if (!onlyPlayniteData)
+                    return File.Exists(full);
                 if (!GetPlayniteDataRoots().Any(root => IsInside(full, root)))
                     return false;
                 if (new DriveInfo(full.Substring(0, 1)).DriveType == DriveType.Network)

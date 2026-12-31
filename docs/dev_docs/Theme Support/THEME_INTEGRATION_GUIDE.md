@@ -23,6 +23,7 @@ How to wire your Playnite Fullscreen theme into UniPlaySong's music playback.
 | Drop in a ready-made Now-Playing overlay, transport bar, or minimal play/skip control | `UPS_MediaControllerOverlay` / `UPS_MediaControllerBar` / `UPS_MediaControllerCompact` elements (v1.5.8+) |
 | Big previous / play-pause / next buttons for a player page that shows its own art, title and timeline | `UPS_MediaControllerTransport` element (v1.9.0+) |
 | Let the user seek on your timeline — mouse and right stick | Nothing: any `ProgressBar` bound to `ActiveMediaProgress` already seeks (v1.9.0+) — see [Seeking](#seeking--scrub-the-current-song-v190) |
+| Play a file your plugin or file manager picked, visualizer included | `playnite://uniplaysong/playfile/<path>` URI (v1.9.8+) — see [Play a file](#play-a-file-v198) |
 | Skip forward / back buttons | `playnite://uniplaysong/seek/{seconds}` and `seekto/{0-100}` URIs (v1.9.0+) |
 | A turntable-style cover the user turns to seek | `UPS_SeekDisc` overlay element (v1.9.0+) |
 | The Now-Playing popup with a live, art-coloured spectrum on its seek bar | `UPS_MusicPlayerControlVisual` element (v1.9.0+) — see [Music player with a spectrum](#music-player-with-a-spectrum--ups_musicplayercontrolvisual-v190) |
@@ -670,6 +671,7 @@ For custom media control buttons embedded in your theme. Fire-and-forget — no 
 | Set Volume (0–100) | `playnite://uniplaysong/volume/50` |
 | Skip forward / back by N seconds (v1.9.0+) | `playnite://uniplaysong/seek/10`, `playnite://uniplaysong/seek/-10` |
 | Jump to a point, 0–100 % (v1.9.0+) | `playnite://uniplaysong/seekto/50` |
+| Play a file once (v1.9.8+) — [details](#play-a-file-v198) | `playnite://uniplaysong/playfile/<url-encoded full path>` |
 | Set your theme's music to a file (v1.9.8+) — [details](THEME_PACK_INTEGRATION_GUIDE.md) | `playnite://uniplaysong/thememusic/<url-encoded full path>` |
 | Back to the theme's `UPS_BackgroundAudio` (v1.9.8+) | `playnite://uniplaysong/thememusic/clear` |
 | Re-check the theme's music now, after a pack wrote its file (v1.9.8+) | `playnite://uniplaysong/reloadthememusic` |
@@ -712,6 +714,24 @@ Then any button can fire any UPS command:
   right stick (see [Seeking](#seeking--scrub-the-current-song-v190)).
 - A bad or unknown command shows a UniPlaySong notification rather than failing silently, which makes typos easy to
   spot while building.
+
+### Play a file (v1.9.8+)
+
+For a file manager, a plugin or a theme that lets the user pick a song. No DLL or reference to UniPlaySong needed:
+
+```csharp
+Process.Start("playnite://uniplaysong/playfile/" + Uri.EscapeDataString(@"D:\Music\My Song.flac"));
+```
+
+- **It's a normal UniPlaySong song.** The visualizers, media controls, now-playing data and Live Effects all follow it.
+- **It plays once**, then the music it interrupted returns. In Radio Mode it plays as the next song and the radio carries
+  on; Spotify steps aside until it ends. Skipping ends it early, and picking another game plays that game's music.
+- **Which files:** `.mp3 .wav .ogg .flac .wma .aif .m4a .aac .mid`, anywhere on the PC or a mapped drive. Give the full
+  path. Network paths (`\\server\share`) are refused: any web page can open a `playnite://` link, and opening such a path
+  sends the user's Windows sign-in to that server.
+- **It won't play over a pause that means "not now"**: a running game, a locked PC, a video, Playnite minimized (when the
+  user has those pauses on). A manual pause or lost focus gives way.
+- A refused file shows a UniPlaySong notification with the reason.
 
 ### Achievement / trophy unlock sound (v1.5.10+)
 
@@ -1263,7 +1283,7 @@ For a brush, bind to an `Image` that already shows the art: `ImageSource="{Bindi
 
 | | |
 |---|---|
-| **UniPlaySong** | 1.1.9+ for `UPS_MusicControl`; 1.4.6+ for `{PluginSettings}`; 1.5.2+ for `UPS_BackgroundAudio`; 1.5.3+ for `UPS_MusicControl_PauseGamePlayDefault`; 1.5.7+ for live now-playing bindings (`NowPlayingTitle`/`NowPlayingArtist`/`NowPlayingAlbumArtPath`, plus Spotify-only `NowPlayingAlbum`/`NowPlayingGenre`/`NowPlayingDuration`); 1.5.7+ for the now-playing mini-player elements (UPS_NowPlayingMiniPlayer / UPS_NowPlayingMiniPlayerCompact); 1.5.8+ for the unified media controller elements (UPS_MediaControllerOverlay / UPS_MediaControllerBar / UPS_MediaControllerCompact), the `ActiveMedia*` data bindings, and the source-aware `playpausetoggle`/`next`/`previous`/`togglemute` URIs; 1.9.0+ for seeking (seekable `ActiveMediaProgress` timelines, two-way `Slider`, `seek`/`seekto` URIs, `UPS_SeekDisc`), `UPS_MediaControllerTransport`, `UPS_MusicPlayerControlVisual`, `UPS_MusicVisualStrip`, recent tracks (`UPS_SpotifyRecentTracks`/`UPS_GameRecentTracks`), `NowPlayingArtColor1`/`NowPlayingArtColor2`, and `UPS_MusicVisualControl`; 1.9.4+ for `UPS_Dialog*` styles; 1.9.5+ for `UPS_RadioUpNext` / `RadioUpNext`; 1.9.8+ for `UPS_ThemePackBGAudio*` and the `thememusic` / `reloadthememusic` URIs |
+| **UniPlaySong** | 1.1.9+ for `UPS_MusicControl`; 1.4.6+ for `{PluginSettings}`; 1.5.2+ for `UPS_BackgroundAudio`; 1.5.3+ for `UPS_MusicControl_PauseGamePlayDefault`; 1.5.7+ for live now-playing bindings (`NowPlayingTitle`/`NowPlayingArtist`/`NowPlayingAlbumArtPath`, plus Spotify-only `NowPlayingAlbum`/`NowPlayingGenre`/`NowPlayingDuration`); 1.5.7+ for the now-playing mini-player elements (UPS_NowPlayingMiniPlayer / UPS_NowPlayingMiniPlayerCompact); 1.5.8+ for the unified media controller elements (UPS_MediaControllerOverlay / UPS_MediaControllerBar / UPS_MediaControllerCompact), the `ActiveMedia*` data bindings, and the source-aware `playpausetoggle`/`next`/`previous`/`togglemute` URIs; 1.9.0+ for seeking (seekable `ActiveMediaProgress` timelines, two-way `Slider`, `seek`/`seekto` URIs, `UPS_SeekDisc`), `UPS_MediaControllerTransport`, `UPS_MusicPlayerControlVisual`, `UPS_MusicVisualStrip`, recent tracks (`UPS_SpotifyRecentTracks`/`UPS_GameRecentTracks`), `NowPlayingArtColor1`/`NowPlayingArtColor2`, and `UPS_MusicVisualControl`; 1.9.4+ for `UPS_Dialog*` styles; 1.9.5+ for `UPS_RadioUpNext` / `RadioUpNext`; 1.9.8+ for `UPS_ThemePackBGAudio*` and the `playfile` / `thememusic` / `reloadthememusic` URIs |
 | **Playnite** | 10.x and 11.x, Fullscreen and Desktop |
 | **PlayniteSound** | Coexists — both `Sounds_MusicControl` and `UPS_MusicControl` work in the same theme |
 | **ANIKI REMAKE** | Fully supported reference theme |

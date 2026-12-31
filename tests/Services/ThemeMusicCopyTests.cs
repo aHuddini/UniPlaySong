@@ -169,6 +169,41 @@ namespace UniPlaySong.Tests.Services
             notifications.Verify(n => n.Add(It.IsAny<NotificationMessage>()), Times.Exactly(5));
         }
 
+        // playfile goes by file type, wherever the file is; only the path shapes that would contact a server are refused
+        [Test]
+        public void PlayFileUri_GoesByFileType_AndRefusesNetworkShares()
+        {
+            var song = Path.Combine(_root, "50% off #1.m4a"); // characters a URI must carry encoded; not in Playnite's data
+            var chiptune = Path.Combine(_root, "game.nsf");
+            var program = Path.Combine(_root, "setup.exe");
+            foreach (var f in new[] { song, chiptune, program }) File.WriteAllBytes(f, new byte[] { 1 });
+
+            var played = new System.Collections.Generic.List<string>();
+            var notifications = new Mock<INotificationsAPI>();
+            var api = new Mock<IPlayniteAPI>();
+            api.SetupGet(a => a.Notifications).Returns(notifications.Object);
+            bool paused = false;
+            var service = new ExternalControlService(new Mock<IMusicPlaybackService>().Object, new Mock<IActiveMediaService>().Object, api.Object,
+                null, () => new UniPlaySongSettings(), null, null, p => { played.Add(p); return !paused; });
+            void Send(string path) => service.HandleCommand(new PlayniteUriEventArgs { Arguments = new[] { "playfile", System.Uri.EscapeDataString(path) } });
+
+            Send(_source);
+            Send(song);
+            Assert.That(played, Is.EqualTo(new[] { _source, song }));
+            notifications.Verify(n => n.Add(It.IsAny<NotificationMessage>()), Times.Never);
+
+            Send(program);
+            Send(chiptune);
+            Send(Path.Combine(_root, "gone.mp3"));
+            Send("song.mp3"); // relative
+            Send(@"\\attacker.invalid\share\music.mp3");
+            Assert.That(played, Has.Count.EqualTo(2));
+
+            paused = true;
+            Send(song);
+            notifications.Verify(n => n.Add(It.IsAny<NotificationMessage>()), Times.Exactly(6), "every refusal says why");
+        }
+
         // File.Exists on a UNC path opens an SMB connection that sends the user's NTLM credentials, so these must be
         // refused on their shape alone. The hosts don't resolve; the check must not depend on that.
         [TestCase(@"\\attacker.invalid\share\music.mp3")]

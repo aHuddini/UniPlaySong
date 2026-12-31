@@ -7,6 +7,7 @@ Packages:
     Changelog:
       - '[New] Theme packs and theme plugins can change your theme''s background music live, no restart.'
       - '[New] Default Music: the active theme option shows which theme pick or pack music is playing, with one click back to the theme''s own.'
+      - '[New] Themes and plugins can ask UniPlaySong to play any song on your PC; your music or radio carries on after it.'
       - '[New] Setup -> Tools: update yt-dlp with one click, see when it is outdated, and see whether Deno is in place.'
       - '[New Setting] Pauses -> Common Events: choose the games Radio Mode keeps playing in, or right-click a game to add it.'
       - '[New Setting] Setup -> Downloads -> Extra yt-dlp Options: add your own commands, such as a proxy.'

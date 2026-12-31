@@ -376,6 +376,18 @@ Radio doesn't pick at the moment a song ends. `RadioUpNextQueue` holds the next 
 - **Display**: `OnRadioUpNextChanged` fires on the UI thread. `UniPlaySong.OnRadioUpNextChanged` reads tags off the UI thread under a generation counter, then replaces `RecentTracks.RadioUpNext`.
 - Spotify radio has no queue: SMTC can't read or add to Spotify's.
 
+### Requested file (`playfile` URI, 1.9.8+)
+
+`MusicPlaybackService.PlayFile(path, selectedGame)` plays one file and goes back to what it interrupted.
+
+- **UPS radio on**: `PlayRadioQueued` plays it as the next radio song. None of the state below is used.
+- **Otherwise** `_requestedFile` is set while it plays. `PlayGameMusic` ignores repeat calls for the same game (or null)
+  in that time; another game, a forced reload or `Stop` drops it. Spotify ducks through `_radioYieldedToGameMusic`.
+- **End or skip**: `EndRequestedFile` runs `PlayGameMusic` for the game selected at the request. If nothing was playing
+  before (`_returnAfterFile` false), it stops instead. A second file keeps what the first one interrupted.
+- **Pauses**: lifts `Manual` and `FocusLoss`. Any other active source returns false, and the caller shows a notification.
+- Left out for this file: preview cut, crossfade and listening credit for the game.
+
 ---
 
 ## Default Music Fallback

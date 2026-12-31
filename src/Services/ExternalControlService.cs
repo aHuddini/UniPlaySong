@@ -16,6 +16,7 @@ namespace UniPlaySong.Services
         private readonly System.Func<UniPlaySongSettings> _getSettings;
         private readonly System.Func<Spotify.SpotifyControlService> _getSpotify;
         private readonly System.Action<string> _setThemeMusic; // the theme's music pick for the active theme; null clears it
+        private readonly System.Func<string, bool> _playFile; // false = the music is held paused right now
         private const string NotificationPrefix = "UniPlaySong_ExtCtrl";
 
         // Debounce window for ControlUp's controller-detected event (see HandleControlUp).
@@ -40,7 +41,8 @@ namespace UniPlaySong.Services
             JingleService jingleService = null,
             System.Func<UniPlaySongSettings> getSettings = null,
             System.Func<Spotify.SpotifyControlService> getSpotify = null,
-            System.Action<string> setThemeMusic = null)
+            System.Action<string> setThemeMusic = null,
+            System.Func<string, bool> playFile = null)
         {
             _playbackService = playbackService;
             _activeMedia = activeMedia;
@@ -49,6 +51,7 @@ namespace UniPlaySong.Services
             _getSettings = getSettings;
             _getSpotify = getSpotify;
             _setThemeMusic = setThemeMusic;
+            _playFile = playFile;
         }
 
         public void HandleCommand(PlayniteUriEventArgs args)
@@ -131,6 +134,12 @@ namespace UniPlaySong.Services
                     HandleThemeMusic(args.Arguments);
                     break;
 
+                // One audio file, once, then back to what was playing: playfile/<url-encoded full path>. For file managers
+                // and theme plugins; the visualizer and media controls follow it like any UPS song.
+                case "playfile":
+                    HandlePlayFile(args.Arguments);
+                    break;
+
                 // Skip forward/back within the current song by a signed number of seconds: seek/10, seek/-10.
                 // Source-aware like next/previous (UPS music or Spotify); ignored when the song can't seek.
                 case "seek":
@@ -176,8 +185,7 @@ namespace UniPlaySong.Services
                 return;
             }
 
-            // Playnite splits the URI on '/', so a path written with forward slashes arrives in pieces
-            var path = System.Uri.UnescapeDataString(string.Join("/", arguments, 1, arguments.Length - 1));
+            var path = PathArgument(arguments);
             if (string.Equals(path, "clear", System.StringComparison.OrdinalIgnoreCase))
             {
                 _setThemeMusic?.Invoke(null);
@@ -191,6 +199,25 @@ namespace UniPlaySong.Services
             }
             _setThemeMusic?.Invoke(path);
         }
+
+        private void HandlePlayFile(string[] arguments)
+        {
+            if (arguments.Length < 2)
+            {
+                Notify("playfile requires a file path");
+                return;
+            }
+
+            var path = PathArgument(arguments);
+            if (!PlayniteThemeHelper.IsPlayableFile(path))
+                Notify($"playfile: not an audio file UniPlaySong can play from a link, or it doesn't exist: {path}");
+            else if (_playFile?.Invoke(path) == false)
+                Notify("playfile: music is paused right now (a game is running, or Playnite is minimized or locked)");
+        }
+
+        // Playnite splits the URI on '/', so a path written with forward slashes arrives in pieces
+        private static string PathArgument(string[] arguments)
+            => System.Uri.UnescapeDataString(string.Join("/", arguments, 1, arguments.Length - 1));
 
         // The second URI segment as a number; invariant culture, so "-7.5" reads the same everywhere.
         private bool TryParseNumber(string[] arguments, string missingMessage, out double value)
