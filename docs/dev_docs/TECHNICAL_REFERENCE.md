@@ -1630,6 +1630,8 @@ private bool _isPaused => _activePauseSources.Count > 0;
 | `RemovePauseSourceImmediate(source)` | Like `RemovePauseSource`, but resumes at full volume instantly (no fade-in). Handles all three resume paths: active player, loaded-but-inactive, and deferred game. |
 | `ClearAllPauseSources()` | Clears all **transient** sources. Preserves `Manual`, `FocusLoss`, `Minimized`, `SystemTray`, `ExternalAudio`, and `Idle`. Only calls `_fader.Resume()` if zero sources remain after clearing. |
 
+**Radio Mode playing through games**: `SetGameSession(Guid?)` records which game is running. While Radio Mode is what's playing, `RadioPlayThroughPolicy.ShouldSuppress` ignores the six sources a game session raises (`GameStarting`, `FocusLoss`, `Minimized`, `SystemTray`, `Idle`, `ExternalAudio`) for every game (`RadioPlaysThroughGames`) or only the listed ones (`RadioPlayThroughGameIds`, 1.9.8+). Every other source still pauses.
+
 **Manual pause and game switching**: When the user manually pauses and then switches games, `PlayGameMusic()` loads the new song (updating `CurrentSongPath` and firing `OnSongChanged` for Now Playing), but checks `_isPaused` after `ClearAllPauseSources()`. Since `Manual` is preserved, `_isPaused` remains true and `Play()`/`FadeIn()` are skipped. The song is loaded but silent. When the user presses play, `RemovePauseSource(Manual)` detects the loaded-but-not-active state and starts playback with fade-in.
 
 ### External Audio Detection
