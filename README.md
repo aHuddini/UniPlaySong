@@ -20,23 +20,22 @@ Built with the help of Claude Code and Cursor IDE
 
 ---
 
-## What's New - v1.9.7
+## What's New - v1.9.8
 
 ### New
-- Seeking for retro chiptunes: NES, SNES, Game Boy, PC Engine, MSX, Atari and ZX Spectrum music.
+- Theme packs and theme plugins can change your theme's background music live, no restart.
+- Themes, plugins and file managers can play a song through UniPlaySong; your music or radio carries on after it.
+- Choose the games Radio Mode keeps playing in.
+- Update yt-dlp with one click, see when it is outdated or Deno is missing, and add your own download options.
 
 ### Fixed
-- Settings window fits small screens, page tabs wrap, and Reset no longer sits under the window buttons.
-- Calm Down (a theme's Night Mode) no longer changes the song when toggled.
-- Spotify radio: Now Playing shows the song you pick on the Music Info Card.
-- Radio Mode no longer stays paused after closing the Music Info Card on a paused song.
-- Desktop hover card shows the playing song's game name again, in Radio Mode too.
-
-### Improved
-- Retro chiptune engine upgraded, fixing crashes on damaged or unusual music files.
+- YouTube downloads and previews work again. Update yt-dlp to the latest version too.
+- Song previews play one at a time, stop on a second click, and replay instantly.
+- Fullscreen game menu: UniPlaySong's buttons match the theme, and the D-pad works as soon as the menu opens.
+- Fullscreen: with more than one controller connected, the right stick seeks from whichever one you use.
 
 ### Previous Version
-- **v1.9.6**: Fullscreen Music Info Card as a player, Radio and Spotify on the hover card, and smoother radio crossfades.
+- **v1.9.7**: Seeking for retro chiptunes, a settings window that fits small screens, and a sturdier chiptune engine.
 
 > **Release Availability Notice:** Due to a sudden GitHub account suspension in February 2026, releases prior to v1.3.3 are no longer available for download. Changelog history for all versions is preserved for historical reference.
 

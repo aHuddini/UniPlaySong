@@ -38,13 +38,13 @@
                         <Run Text="What's New in v"/><Run Text="{Binding PluginVersion, Mode=OneWay}"/>
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Added: seeking for retro chiptunes (NES, SNES, Game Boy and more).
+                        Added: pick the games Radio Mode keeps playing in, one-click yt-dlp updates, and live music changes from theme packs.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Fixed: the settings window fits small screens, Calm Down keeps the song, and the hover card names the game.
+                        Fixed: YouTube downloads work again (update yt-dlp too), and song previews play one at a time.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsBody}">
-                        Improved: the chiptune engine no longer crashes on damaged or unusual music files.
+                        Fixed: right-stick seeking with several controllers, and UniPlaySong's buttons in Fullscreen game menus.
                     </TextBlock>
                     <TextBlock Style="{StaticResource UpsHintFlush}" Margin="0,4,0,0">
                         Full History:
