@@ -29,6 +29,7 @@ All notable changes to UniPlaySong will be documented in this file.
 - Fixed song previews in the download dialogs stacking, ignoring clicks and not stopping: one shared `SongPreviewLoader` plays the last song clicked, stops it on a second click, and drops downloads that finish late (#106)
 - Fixed cancelled yt-dlp downloads running to the end in the background: `Process.Kill` ended only its launcher; the whole process tree now stops (#106)
 - Fixed "Requested format is not available" giving no reason: dialogs, including Download From URL, now say to update yt-dlp (#107)
+- Fixed right-stick seeking and card scrolling reading only the first controller Playnite lists, so an idle one could block the one in use: `RightStick` now follows the stick pushed furthest and logs how many it finds
 
 ### Security
 

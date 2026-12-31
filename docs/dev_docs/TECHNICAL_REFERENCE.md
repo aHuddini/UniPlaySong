@@ -1330,7 +1330,8 @@ Analog values come from `IPlayniteAPI.GetConnectedControllers2()` (SDK 6.18), wh
 keeps loading on older Playnite, so the method is found by reflection — **on the interface**, not the API object's
 class, since an explicit interface implementation has no public method of that name on the class. On a Playnite
 without it, seeking is mouse-only and the log says why. Reads are ignored unless a Playnite window is active, so the
-stick in a game never scrubs the music.
+stick in a game never scrubs the music. With several controllers, the stick pushed furthest wins (`TryFurthest`): a
+stream's virtual controller can be listed behind an idle real one.
 
 ### URIs — `ExternalControlService`
 
@@ -1347,12 +1348,13 @@ With debug logging on, `UniPlaySong.log` shows:
 | `[Seek] Progress bar bound to <path>: a UPS timeline / not ours` | Once per distinct binding: what the timeline detection saw. |
 | `[Seek] Tracking a timeline (n tracked, visible=…)` | A bar was picked up for the stick. |
 | `[Seek] Timeline on screen: right stick active` / `idle` | Stick polling started / stopped. |
+| `[Seek] Controllers found: n, right sticks readable: m` | What Playnite lists, logged when it changes. `Controllers can't be read: <error>` if the call threw. |
 | `[Seek] Tilt x=… y=… -> … s/s, canSeek=…` | Start of each tilt. |
 | `Seek: x s of y s` | A UPS-music seek reached the playback service. |
 | `[Spotify] Seek to … failed` | The SMTC call threw. |
 
 Tests: `MusicPlaybackServiceSeekTests`, `ActiveMediaSeekTests`, `ActiveMediaViewModelTests` (two-way writes, throttle),
-`TimelineSeekTests` (binding detection, tilt), `SeekDiscMathTests`, `SeekUriTests`.
+`TimelineSeekTests` (binding detection, tilt), `RightStickTests`, `SeekDiscMathTests`, `SeekUriTests`.
 
 ---
 

@@ -14,6 +14,7 @@ Packages:
       - '[Critical Fix] YouTube downloads and previews work again after a YouTube change. Update yt-dlp to the latest version too.'
       - '[Fix] Download dialogs: one song preview plays at a time, every click counts, and clicking the same song again stops it. Songs you already previewed play instantly until you close the dialog.'
       - '[Fix] Fullscreen game menu: Music Info Card and Play Next in Radio Queue match the theme''s own buttons (Solaris included), and the D-pad works as soon as the menu opens.'
+      - '[Fix] Fullscreen: with more than one controller connected, the right stick now seeks and scrolls from whichever one you use.'
   - Version: 1.9.7
     RequiredApiVersion: 6.16.0
     ReleaseDate: 2026-12-05

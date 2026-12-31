@@ -35,7 +35,7 @@ namespace UniPlaySong.Controls
             _log = log;
             _seeker = new RelativeSeeker(activeMedia);
             if (!first) return; // class handlers live for the process; register them once
-            _stick = RightStick.TryCreate(api, out string why);
+            _stick = RightStick.TryCreate(api, out string why, m => _log?.Debug($"[Seek] {m}"));
             _log?.Debug(_stick != null ? "[Seek] Right stick available for timelines" : $"[Seek] Right stick unavailable: {why}");
             if (_stick != null)
             {
