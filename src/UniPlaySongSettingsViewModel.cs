@@ -92,6 +92,10 @@ namespace UniPlaySong
             {
                 OnPropertyChanged(nameof(ExcludedApps));
             }
+            else if (e.PropertyName == nameof(UniPlaySongSettings.RadioPlayThroughGameIds))
+            {
+                RefreshRadioPlayThroughGames(); // Reset Pauses empties the list
+            }
             else if (e.PropertyName == nameof(UniPlaySongSettings.AchievementSoundPack)
                      || e.PropertyName == nameof(UniPlaySongSettings.CommonAchievementSoundPath)
                      || e.PropertyName == nameof(UniPlaySongSettings.UncommonAchievementSoundPath)
@@ -895,12 +899,45 @@ namespace UniPlaySong
         public string RotationGameCountText =>
             $"{Settings?.CustomRotationGameIds?.Count ?? 0} game(s) selected";
 
-        public List<string> RotationGameNames =>
-            Settings?.CustomRotationGameIds?
+        public List<string> RotationGameNames => GameNames(Settings?.CustomRotationGameIds);
+
+        private List<string> GameNames(List<Guid> ids) =>
+            ids?
                 .Select(id => PlayniteApi.Database.Games[id]?.Name)
                 .Where(n => n != null)
                 .OrderBy(n => n)
                 .ToList() ?? new List<string>();
+
+        public ICommand SelectRadioPlayThroughGames => new Common.RelayCommand<object>((a) =>
+        {
+            plugin.GetErrorHandlerService()?.Try(
+                () =>
+                {
+                    // Every game, not only those with music: the radio is what plays
+                    var games = PlayniteApi.Database.Games.OrderBy(g => g.Name).ToList();
+                    var dialog = new Views.GameSelectionDialog(games, Settings.RadioPlayThroughGameIds,
+                        "Select Games for Radio Mode", "Select the games Radio Mode keeps playing in");
+                    if (dialog.ShowDialog() == true)
+                    {
+                        Settings = CreateSettingsWithUpdate(s => s.RadioPlayThroughGameIds = dialog.SelectedGameIds);
+                        RefreshRadioPlayThroughGames();
+                    }
+                },
+                context: "selecting radio play-through games",
+                showUserMessage: true
+            );
+        });
+
+        public List<string> RadioPlayThroughGameNames => GameNames(Settings?.RadioPlayThroughGameIds);
+
+        // Counts the names shown, so a game since removed from the library isn't counted
+        public string RadioPlayThroughGameCountText => $"{RadioPlayThroughGameNames.Count} game(s) selected";
+
+        private void RefreshRadioPlayThroughGames()
+        {
+            OnPropertyChanged(nameof(RadioPlayThroughGameNames));
+            OnPropertyChanged(nameof(RadioPlayThroughGameCountText));
+        }
 
         // Builds a map of CompletionStatus.Id → total song count across all games with that status.
         private Dictionary<Guid, int> BuildStatusSongCounts()
@@ -3552,6 +3589,7 @@ namespace UniPlaySong
             RefreshMigrationStatus();
             UpdateToolValidation();
             RefreshActiveThemeStatus();
+            RefreshRadioPlayThroughGames(); // the game menu changes this list too
             // Reset any stale "Created: …" or "Copy failed: …" message from the prior open
             ActiveThemeCopyResultMessage = null;
             ActiveThemeCopyResultIsError = false;

@@ -52,6 +52,7 @@ namespace UniPlaySong.Services
             nameof(UniPlaySongSettings.YtDlpExtraOptions),
             // IDs from this Playnite library: another library's games, statuses, genres etc. have different IDs
             nameof(UniPlaySongSettings.CustomRotationGameIds),
+            nameof(UniPlaySongSettings.RadioPlayThroughGameIds),
             nameof(UniPlaySongSettings.NostalgiaStatusIds),
             nameof(UniPlaySongSettings.DefaultMusicStatusPoolIds),
             nameof(UniPlaySongSettings.GamePropFilterGenreIds),

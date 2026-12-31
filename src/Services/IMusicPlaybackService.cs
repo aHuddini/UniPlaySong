@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Playnite.SDK.Models;
 using UniPlaySong.Models;
 
@@ -42,7 +43,7 @@ namespace UniPlaySong.Services
         // PauseSource.GameStarting, which may be suppressed (radio play-through) or
         // never added at all (PauseOnGameStart off).
         bool IsGameSessionActive { get; }
-        void SetGameSessionActive(bool active);
+        void SetGameSession(Guid? gameId); // the launching or running game; null when it ends
 
         // Re-points the service's cached settings object after a settings save (Playnite
         // hands out a brand-new instance). Assignment only — never touches playback state.

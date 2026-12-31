@@ -191,10 +191,10 @@ namespace UniPlaySong.Services
         // (Playnite restart). Used by MusicPlaybackCoordinator's Desktop auto-play lock.
         private bool _userHasManuallyStartedThisSession = false;
 
-        // True while a game is launching or running. Set from Playnite's game lifecycle
+        // The game that is launching or running, null when none is. Set from Playnite's game lifecycle
         // events, independent of PauseOnGameStart, so the radio play-through exception and
         // the external-audio game-exclusion both work regardless of that setting.
-        private bool _gameSessionActive = false;
+        private Guid? _sessionGameId;
 
         public bool IsPlaying => _musicPlayer?.IsActive ?? false;
         public bool IsPaused => _isPaused;
@@ -211,13 +211,13 @@ namespace UniPlaySong.Services
         // after the user has already moved on is dropped instead of stomping the newer song.
         private int _playbackGeneration;
 
-        public bool IsGameSessionActive => _gameSessionActive;
+        public bool IsGameSessionActive => _sessionGameId.HasValue;
 
-        public void SetGameSessionActive(bool active)
+        public void SetGameSession(Guid? gameId)
         {
-            if (_gameSessionActive == active) return;
-            _gameSessionActive = active;
-            _fileLogger?.Debug($"Game session {(active ? "started" : "ended")}");
+            if (_sessionGameId == gameId) return;
+            _sessionGameId = gameId;
+            _fileLogger?.Debug($"Game session {(gameId.HasValue ? "started" : "ended")}");
         }
 
         // A settings save replaces the whole settings object, so the copy cached by the last PlayGameMusic goes stale
@@ -395,7 +395,7 @@ namespace UniPlaySong.Services
         // Pauses (fader fade-out) when this is the first active pause source; sources stack independently.
         public void AddPauseSource(PauseSource source)
         {
-            if (RadioPlayThroughPolicy.ShouldSuppress(source, _gameSessionActive, _isInRadioMode, _currentSettings))
+            if (RadioPlayThroughPolicy.ShouldSuppress(source, _sessionGameId, _isInRadioMode, _currentSettings))
             {
                 _fileLogger?.Debug($"Pause: {source} suppressed — Radio Mode plays through game session");
                 return;
@@ -423,7 +423,7 @@ namespace UniPlaySong.Services
         {
             bool wasPaused = _isPaused;
             int dropped = _activePauseSources.RemoveWhere(s =>
-                RadioPlayThroughPolicy.ShouldSuppress(s, _gameSessionActive, _isInRadioMode, settings));
+                RadioPlayThroughPolicy.ShouldSuppress(s, _sessionGameId, _isInRadioMode, settings));
             if (dropped == 0) return;
 
             _fileLogger?.Debug($"Pause: dropped {dropped} game-session source(s) — Radio Mode now plays through");
@@ -487,7 +487,7 @@ namespace UniPlaySong.Services
         // Cancels any in-progress fade to avoid state conflicts.
         public void AddPauseSourceImmediate(PauseSource source)
         {
-            if (RadioPlayThroughPolicy.ShouldSuppress(source, _gameSessionActive, _isInRadioMode, _currentSettings))
+            if (RadioPlayThroughPolicy.ShouldSuppress(source, _sessionGameId, _isInRadioMode, _currentSettings))
             {
                 _fileLogger?.Debug($"Pause (immediate): {source} suppressed — Radio Mode plays through game session");
                 return;

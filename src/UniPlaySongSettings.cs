@@ -1718,6 +1718,7 @@ namespace UniPlaySong
         private string radioCustomFolderPath = null; // legacy single folder, moved into radioCustomFolderPaths on load
         private List<string> radioCustomFolderPaths = new List<string>(); // Radio Mode "Custom Folder" source folders
         private bool radioPlaysThroughGames = false; // Radio Mode keeps playing during a game session instead of pausing
+        private List<Guid> radioPlayThroughGameIds = new List<Guid>(); // Games Radio Mode plays through while the setting above is off
         private List<Guid> gamePropFilterPlatformIds = new List<Guid>();
         private List<Guid> gamePropFilterGenreIds = new List<Guid>();
         private List<Guid> gamePropFilterSourceIds = new List<Guid>();
@@ -2026,6 +2027,13 @@ namespace UniPlaySong
         {
             get => radioPlaysThroughGames;
             set { radioPlaysThroughGames = value; OnPropertyChanged(); }
+        }
+
+        // The per-game version: Radio Mode plays through these games even with RadioPlaysThroughGames off (#104).
+        public List<Guid> RadioPlayThroughGameIds
+        {
+            get => radioPlayThroughGameIds;
+            set { radioPlayThroughGameIds = value ?? new List<Guid>(); OnPropertyChanged(); }
         }
 
         // Music a theme picked through playnite://uniplaysong/thememusic/<path>, per fullscreen theme ID: plays instead of

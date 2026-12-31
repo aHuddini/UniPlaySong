@@ -302,7 +302,7 @@ When Spotify is your active source, UniPlaySong auto-launches it on startup if i
 
 ### Radio plays through games (v1.7.0+)
 
-`RadioPlaysThroughGames` (bool, default `false`) — when enabled, Radio Mode keeps playing while a game is running instead of pausing. Applies only to Radio Mode (UPS pool or Spotify); game-specific music still pauses. Independent of "Pause on Game Launch" — it works whether that setting is on or off.
+`RadioPlaysThroughGames` (bool, default `false`) — when enabled, Radio Mode keeps playing while a game is running instead of pausing. Applies only to Radio Mode (UPS pool or Spotify); game-specific music still pauses. Independent of "Pause on Game Launch" — it works whether that setting is on or off. When it is `false`, users can still pick single games the radio plays through (1.9.8+, UniPlaySong settings or the game menu).
 
 ```xml
 <CheckBox Content="Radio plays through games"

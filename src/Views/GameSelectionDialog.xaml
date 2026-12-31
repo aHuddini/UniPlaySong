@@ -18,6 +18,7 @@
 
         <!-- Header -->
         <TextBlock Grid.Row="0"
+                   x:Name="HeaderText"
                    Text="Select games to use as default music rotation"
                    FontSize="14"
                    Foreground="White"

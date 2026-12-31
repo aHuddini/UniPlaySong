@@ -47,6 +47,33 @@
                               IsChecked="{Binding Settings.RadioPlaysThroughGames}"/>
                     <TextBlock Style="{StaticResource UpsHintIndented}"
                                Text="Radio Mode keeps music playing while a game runs, PS4-style. Applies to a Default music pool source or Spotify mode. Game select music remains paused."/>
+                    <StackPanel Margin="56,0,0,12"
+                                IsEnabled="{Binding Settings.RadioPlaysThroughGames, Converter={StaticResource InverseBooleanConverter}}">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Opacity" Value="0.45"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Or only in these games" Style="{StaticResource UpsLabel}" Margin="0,0,0,6"/>
+                        <!-- The list gives way first, so the button stays in reach in a narrow window -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="340"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ListBox Style="{StaticResource UpsFolderList}" Tag="No games selected" Margin="0,0,10,0"
+                                     ItemsSource="{Binding RadioPlayThroughGameNames}"/>
+                            <StackPanel Grid.Column="1">
+                                <Button Style="{StaticResource UpsButton}" Content="Select games..." Width="100" Margin="0,0,0,6"
+                                        HorizontalAlignment="Left" Command="{Binding SelectRadioPlayThroughGames}"/>
+                                <TextBlock Text="{Binding RadioPlayThroughGameCountText}" Style="{StaticResource UpsValue}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
 
             </StackPanel>
 

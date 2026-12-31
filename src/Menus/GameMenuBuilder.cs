@@ -28,6 +28,7 @@ namespace UniPlaySong.Menus
         private readonly Func<List<(string Label, Action Invoke)>> _getSpotifyMenuActions; // shared with the main menu
         private readonly Func<UniPlaySongSettings> _getSettings; // read per build: a save swaps the settings object
         private readonly Action<Game> _playNextInRadio;
+        private readonly Action<List<Game>, bool> _keepRadioPlaying; // true = keep, false = pause
 
         public GameMenuBuilder(
             FileLogger fileLogger,
@@ -44,10 +45,12 @@ namespace UniPlaySong.Menus
             Func<bool> isFullscreen,
             Func<List<(string Label, Action Invoke)>> getSpotifyMenuActions,
             Func<UniPlaySongSettings> getSettings,
-            Action<Game> playNextInRadio)
+            Action<Game> playNextInRadio,
+            Action<List<Game>, bool> keepRadioPlaying)
         {
             _getSettings = getSettings;
             _playNextInRadio = playNextInRadio;
+            _keepRadioPlaying = keepRadioPlaying;
             _fileLogger = fileLogger;
             _fileService = fileService;
             _gameMenuHandler = gameMenuHandler;
@@ -137,6 +140,8 @@ namespace UniPlaySong.Menus
                     Action = _ => _gameMenuHandler.ExportPlaylistForGames(games)
                 });
 
+                AddIf(ShowRadioPlayThrough(ui), RadioPlayThroughItem(games, ui, menuSection));
+
                 // Add retry option if there are failed downloads
                 var failedCount = _gameMenuHandler.FailedDownloads.Count(fd => !fd.Resolved);
                 if (failedCount > 0)
@@ -204,13 +209,16 @@ namespace UniPlaySong.Menus
                         Action = _ => action()
                     });
                 }
-
-                items.Add(new GameMenuItem
-                {
-                    Description = "-",
-                    MenuSection = menuSection
-                });
             }
+
+            // Outside the block above: the radio can play through a game that has no music of its own.
+            AddIf(ShowRadioPlayThrough(ui), RadioPlayThroughItem(games, ui, menuSection));
+
+            items.Add(new GameMenuItem
+            {
+                Description = "-",
+                MenuSection = menuSection
+            });
 
             if (_isFullscreen())
             {
@@ -573,6 +581,22 @@ namespace UniPlaySong.Menus
             }
 
             return TidySeparators(items);
+        }
+
+        // Pointless with radio off, or when it already plays through every game.
+        private static bool ShowRadioPlayThrough(UniPlaySongSettings ui) => ui.RadioModeEnabled && !ui.RadioPlaysThroughGames;
+
+        // One entry whose label follows the selection; a mixed selection offers "keep", which adds the missing ones.
+        private GameMenuItem RadioPlayThroughItem(List<Game> games, UniPlaySongSettings ui, string menuSection)
+        {
+            bool keep = !games.All(g => ui.RadioPlayThroughGameIds.Contains(g.Id));
+            var where = games.Count == 1 ? "This Game" : $"These Games ({games.Count} games)";
+            return new GameMenuItem
+            {
+                Description = (keep ? "Keep Radio Playing in " : "Pause Radio in ") + where,
+                MenuSection = menuSection,
+                Action = _ => _keepRadioPlaying?.Invoke(games, keep)
+            };
         }
 
         // Hidden entries can leave a separator first, last or doubled within its submenu; drop those.

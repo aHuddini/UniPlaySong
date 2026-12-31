@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Moq;
 using NUnit.Framework;
@@ -63,6 +64,8 @@ namespace UniPlaySong.Tests.Services
             });
         }
 
+        private static readonly Guid SessionGame = Guid.NewGuid();
+
         private static UniPlaySongSettings Armed(RadioMusicSource source) => new UniPlaySongSettings
         {
             RadioPlaysThroughGames = true,
@@ -76,6 +79,12 @@ namespace UniPlaySong.Tests.Services
             var pool = Armed(RadioMusicSource.FullLibrary);
             var settingOff = Armed(RadioMusicSource.FullLibrary);
             settingOff.RadioPlaysThroughGames = false;
+            var listed = Armed(RadioMusicSource.FullLibrary);
+            listed.RadioPlaysThroughGames = false;
+            listed.RadioPlayThroughGameIds = new List<Guid> { SessionGame };
+            var otherListed = Armed(RadioMusicSource.FullLibrary);
+            otherListed.RadioPlaysThroughGames = false;
+            otherListed.RadioPlayThroughGameIds = new List<Guid> { Guid.NewGuid() };
             var radioOff = Armed(RadioMusicSource.FullLibrary);
             radioOff.RadioModeEnabled = false;
             // SpotifyRadioMode is derived (RadioModeEnabled && source == Spotify), so it cannot be set directly.
@@ -102,6 +111,12 @@ namespace UniPlaySong.Tests.Services
                 new { Source = PauseSource.Jingle, Session = true, InRadio = true, S = pool, Expected = false, Why = "protected source" },
                 new { Source = PauseSource.NsfPreview, Session = true, InRadio = true, S = pool, Expected = false, Why = "protected source" },
                 new { Source = PauseSource.GameStarting, Session = true, InRadio = true, S = settingOff, Expected = false, Why = "setting off" },
+                // Per-game list (#104): works with the every-game switch off, for the listed game only, and still radio only.
+                new { Source = PauseSource.GameStarting, Session = true, InRadio = true, S = listed, Expected = true, Why = "running game is listed" },
+                new { Source = PauseSource.GameStarting, Session = true, InRadio = true, S = otherListed, Expected = false, Why = "only another game is listed" },
+                new { Source = PauseSource.GameStarting, Session = true, InRadio = false, S = listed, Expected = false, Why = "listed, but its own music is playing" },
+                new { Source = PauseSource.Manual, Session = true, InRadio = true, S = listed, Expected = false, Why = "protected source, listed game" },
+                new { Source = PauseSource.FocusLoss, Session = false, InRadio = true, S = listed, Expected = false, Why = "listed, but not running" },
                 new { Source = PauseSource.GameStarting, Session = true, InRadio = true, S = radioOff, Expected = false, Why = "radio mode off" },
                 new { Source = PauseSource.FocusLoss, Session = false, InRadio = true, S = pool, Expected = false, Why = "no game session" },
                 // The "radio only" guarantee: radio yielded to an installed game's own music, so game music must still pause.
@@ -111,7 +126,7 @@ namespace UniPlaySong.Tests.Services
             Assert.Multiple(() =>
             {
                 foreach (var c in cases)
-                    Assert.That(RadioPlayThroughPolicy.ShouldSuppress(c.Source, c.Session, c.InRadio, c.S),
+                    Assert.That(RadioPlayThroughPolicy.ShouldSuppress(c.Source, c.Session ? SessionGame : (Guid?)null, c.InRadio, c.S),
                         Is.EqualTo(c.Expected), $"{c.Source} session={c.Session} inRadio={c.InRadio}: {c.Why}");
             });
         }
@@ -126,7 +141,7 @@ namespace UniPlaySong.Tests.Services
             var service = CreateService();
             if (armed)
                 service.RefreshSettings(Armed(RadioMusicSource.Spotify));
-            service.SetGameSessionActive(true);
+            service.SetGameSession(SessionGame);
 
             service.AddPauseSource(PauseSource.GameStarting);
 
@@ -142,7 +157,7 @@ namespace UniPlaySong.Tests.Services
             foreach (var playThrough in new[] { true, false })
             {
                 var service = CreateService();
-                service.SetGameSessionActive(true);
+                service.SetGameSession(SessionGame);
                 service.AddPauseSource(PauseSource.GameStarting);
                 service.AddPauseSource(PauseSource.Manual);
 

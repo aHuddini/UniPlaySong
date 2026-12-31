@@ -156,6 +156,7 @@ namespace UniPlaySong.Services
                     nameof(UniPlaySongSettings.PauseOnSystemLock),
                     nameof(UniPlaySongSettings.PauseWhenInSystemTray),
                     nameof(UniPlaySongSettings.RadioPlaysThroughGames),
+                    nameof(UniPlaySongSettings.RadioPlayThroughGameIds),
                 },
                 [LiveEffects] = new string[]
                 {

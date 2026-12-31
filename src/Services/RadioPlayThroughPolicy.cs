@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UniPlaySong.Models;
 
@@ -19,14 +20,14 @@ namespace UniPlaySong.Services
         };
 
         // True when this pause source must be ignored because Radio Mode is playing
-        // through an active game session.
+        // through the running game: every game (RadioPlaysThroughGames) or this one (RadioPlayThroughGameIds).
         public static bool ShouldSuppress(
-            PauseSource source, bool gameSessionActive, bool isInRadioMode, UniPlaySongSettings settings)
+            PauseSource source, Guid? sessionGameId, bool isInRadioMode, UniPlaySongSettings settings)
         {
-            if (settings == null || !gameSessionActive)
+            if (settings == null || !sessionGameId.HasValue || !settings.RadioModeEnabled)
                 return false;
 
-            if (!settings.RadioPlaysThroughGames || !settings.RadioModeEnabled)
+            if (!settings.RadioPlaysThroughGames && !settings.RadioPlayThroughGameIds.Contains(sessionGameId.Value))
                 return false;
 
             // Radio must actually be what's playing: the UPS pool (isInRadioMode) or Spotify

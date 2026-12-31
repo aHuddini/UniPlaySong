@@ -13,17 +13,19 @@ namespace UniPlaySong.Views
 
         public List<Guid> SelectedGameIds { get; private set; }
 
-        public GameSelectionDialog(List<Game> gamesWithMusic, List<Guid> preselectedIds)
+        public GameSelectionDialog(List<Game> games, List<Guid> preselectedIds, string title = null, string header = null)
         {
             InitializeComponent();
+            if (title != null) Title = title;
+            if (header != null) HeaderText.Text = header;
 
             var selected = preselectedIds ?? new List<Guid>();
 
-            _allItems = gamesWithMusic
+            _allItems = games
                 .Select(g => new GameSelectionItem
                 {
                     GameId = g.Id,
-                    GameName = g.Name,
+                    GameName = g.Name ?? string.Empty,
                     IsSelected = selected.Contains(g.Id)
                 })
                 .ToList();

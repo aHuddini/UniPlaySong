@@ -471,7 +471,7 @@ namespace UniPlaySong
                 {
                     // Unconditional: the session flag is independent of PauseOnGameStart so
                     // radio play-through and game-audio exclusion work either way.
-                    _playbackService?.SetGameSessionActive(true);
+                    _playbackService?.SetGameSession(update.NewData.Id);
                     if (_settings?.PauseOnGameStart == true)
                         _playbackService?.AddPauseSource(Models.PauseSource.GameStarting);
                     return;
@@ -479,7 +479,7 @@ namespace UniPlaySong
 
                 if (!update.NewData.IsRunning && update.OldData.IsRunning)
                 {
-                    _playbackService?.SetGameSessionActive(false);
+                    _playbackService?.SetGameSession(null);
                     _playbackService?.RemovePauseSource(Models.PauseSource.GameStarting);
                     ResyncWindowStatePauseSources();
                     return;
@@ -492,7 +492,7 @@ namespace UniPlaySong
                 // the !IsRunning term is false and this branch can't misfire.
                 if (!update.NewData.IsLaunching && update.OldData.IsLaunching && !update.NewData.IsRunning)
                 {
-                    _playbackService?.SetGameSessionActive(false);
+                    _playbackService?.SetGameSession(null);
                     _playbackService?.RemovePauseSource(Models.PauseSource.GameStarting);
                     ResyncWindowStatePauseSources();
                     return;
@@ -588,7 +588,7 @@ namespace UniPlaySong
         // Fallback: ensures GameStarting pause source is removed even if ItemUpdated misses it
         public override void OnGameStopped(OnGameStoppedEventArgs args)
         {
-            _playbackService?.SetGameSessionActive(false);
+            _playbackService?.SetGameSession(null);
             _playbackService?.RemovePauseSource(Models.PauseSource.GameStarting);
             ResyncWindowStatePauseSources();
 
@@ -3439,7 +3439,7 @@ namespace UniPlaySong
                 _fileLogger, _fileService, _gameMenuHandler, _controllerDialogHandler, _musicInfoCardHandler,
                 _normalizationDialogHandler, _trimDialogHandler, _waveformTrimDialogHandler, _amplifyDialogHandler,
                 _nsfTrackManagerHandler, _hesSplitHandler, () => IsFullscreen, GetSpotifyMenuActions, () => _settings,
-                PlayNextInRadioQueue);
+                PlayNextInRadioQueue, KeepRadioPlayingInGames);
         }
 
         // "Play Next in Radio Queue", from the UniPlaySong submenu and from Playnite's own game menu
@@ -3447,6 +3447,17 @@ namespace UniPlaySong
         {
             if (_playbackService.PlayNextInRadio(game))
                 DialogHelper.ShowSuccessToast(_api, $"{game.Name} plays next.", "Radio Mode");
+        }
+
+        // "Keep Radio Playing in This Game" / "Pause Radio in This Game" from the game menu
+        private void KeepRadioPlayingInGames(List<Game> games, bool keep)
+        {
+            var ids = games.Select(g => g.Id).ToList();
+            UpdateSettingsFromMenu(s => s.RadioPlayThroughGameIds =
+                (keep ? s.RadioPlayThroughGameIds.Union(ids) : s.RadioPlayThroughGameIds.Except(ids)).ToList(), "GameMenu");
+
+            var name = games.Count == 1 ? games[0].Name : $"{games.Count} games";
+            DialogHelper.ShowSuccessToast(_api, keep ? $"Radio keeps playing in {name}." : $"Radio pauses in {name}.", "Radio Mode");
         }
 
         // Radio's Up Next for themes (RadioUpNext / UPS_RadioUpNext). Titles, games and covers are read off the UI thread;
