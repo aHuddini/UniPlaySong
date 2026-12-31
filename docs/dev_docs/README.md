@@ -61,4 +61,4 @@ theme developers integrating *with* UPS want [THEME_INTEGRATION_GUIDE.md](Theme%
 
 ---
 
-**Last updated**: 2026-12-30 · **Covers**: v1.9.8
+**Last updated**: 2026-12-31 · **Covers**: v1.9.8
